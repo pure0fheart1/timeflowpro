@@ -1,0 +1,201 @@
+eme() {
+            state.isDark = !state.isDark;
+            render();
+            saveState();
+        }
+
+        // Settings update functions with premium checks
+        function updateWorkSessionLength(value) {
+            state.workSessionLength = value;
+            render();
+            saveState();
+        }
+
+        function updateShortBreakLength(value) {
+            state.shortBreakLength = value;
+            render();
+            saveState();
+        }
+
+        function updateLongBreakLength(value) {
+            state.longBreakLength = value;
+            render();
+            saveState();
+        }
+
+        function updateFunTimeRatio(value) {
+            state.funTimeRatio = value;
+            render();
+            saveState();
+        }
+
+        function toggleAutoBreakReminder() {
+            state.autoBreakReminder = !state.autoBreakReminder;
+            render();
+            saveState();
+        }
+
+        function toggleSoundEnabled() {
+            state.soundEnabled = !state.soundEnabled;
+            render();
+            saveState();
+        }
+
+        function changeColor(color) {
+            const colorOption = colorOptions.find(c => c.value === color);
+            if (!colorOption || (!colorOption.premium || state.premiumFeatures.allThemes)) {
+                state.primaryColor = color;
+                render();
+                saveState();
+            }
+        }
+
+        function changeFontSize(size) {
+            state.fontSize = size;
+            render();
+            saveState();
+        }
+
+        function changeFontFamily(family) {
+            const fontOption = fontOptions.find(f => f.value === family);
+            if (!fontOption || (!fontOption.premium || state.premiumFeatures.allThemes)) {
+                state.fontFamily = family;
+                render();
+                saveState();
+            }
+        }
+
+        // Export/Import functions (Premium only)
+        function exportData() {
+            if (!state.premiumFeatures.exportData) {
+                showPaywall('premium_feature');
+                return;
+            }
+            
+            const dataStr = JSON.stringify(state, null, 2);
+            const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+            const exportFileDefaultName = `flow-timer-backup-${new Date().toISOString().split('T')[0]}.json`;
+            
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportFileDefaultName);
+            linkElement.click();
+        }
+
+        function importData(event) {
+            if (!state.premiumFeatures.exportData) {
+                showPaywall('premium_feature');
+                return;
+            }
+            
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const importedState = JSON.parse(e.target.result);
+                        if (importedState && typeof importedState === 'object') {
+                            // Preserve subscription status
+                            importedState.isPremium = state.isPremium;
+                            importedState.subscriptionType = state.subscriptionType;
+                            importedState.premiumFeatures = state.premiumFeatures;
+                            
+                            state = { ...state, ...importedState };
+                            render();
+                            saveState();
+                            showNotification('Success!', 'Data imported successfully!', 'success');
+                        } else {
+                            throw new Error('Invalid file format');
+                        }
+                    } catch (error) {
+                        showNotification('Import Error', 'Failed to import data: ' + error.message, 'error');
+                    }
+                };
+                reader.readAsText(file);
+            }
+        }
+
+        // Enhanced particle system
+        function createParticles() {
+            if (!state.preferences.showParticles) return;
+            
+            const particlesContainer = document.getElementById('particles');
+            if (!particlesContainer) return;
+            
+            particlesContainer.innerHTML = '';
+            
+            for (let i = 0; i < 15; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDuration = (Math.random() * 8 + 8) + 's';
+                particle.style.animationDelay = Math.random() * 8 + 's';
+                particlesContainer.appendChild(particle);
+            }
+        }
+
+        // Demo subscription activation (for testing)
+        function activateDemo(plan) {
+            if (confirm(`Activate demo ${plan} subscription? (This is for testing purposes only)`)) {
+                activatePremium(plan);
+            }
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+            
+            if (e.code === 'Space' && !state.isFrozen) {
+                e.preventDefault();
+                startTimerWithChecks();
+            } else if (e.code === 'KeyS' && !state.isFrozen) {
+                e.preventDefault();
+                stopTimer();
+            } else if (e.code === 'KeyM' && !state.isFrozen) {
+                e.preventDefault();
+                switchMode(state.mode === 'work' ? 'fun' : 'work');
+            } else if (e.code === 'KeyD') {
+                e.preventDefault();
+                toggleTheme();
+            } else if (e.code === 'KeyU' && e.ctrlKey) {
+                e.preventDefault();
+                showPaywall('upgrade_shortcut');
+            }
+        });
+
+        // URL parameter handling for successful subscription
+        function checkUrlParams() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const success = urlParams.get('success');
+            const plan = urlParams.get('plan');
+            
+            if (success === 'true' && plan) {
+                activatePremium(plan);
+                // Clean up URL
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+        }
+
+        // Request notification permission on first load
+        if ('Notification' in window && Notification.permission === 'default') {
+            Notification.requestPermission();
+        }
+
+        // Initialize app
+        checkUrlParams();
+        createParticles();
+        render();
+        
+        // Auto-save every 30 seconds
+        setInterval(saveState, 30000);
+        
+        // Demo activation buttons (remove in production)
+        console.log('🎯 Flow Timer Pro Demo Mode');
+        console.log('Commands:');
+        console.log('- activateDemo("monthly") - Activate monthly subscription');
+        console.log('- activateDemo("yearly") - Activate yearly subscription'); 
+        console.log('- activateDemo("lifetime") - Activate lifetime subscription');
+        console.log('- state.isPremium = false; render() - Reset to free version');
+    </script>
+</body>
+</html>

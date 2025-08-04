@@ -1,0 +1,2172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flow Timer Pro - Advanced Productivity App</title>
+    <meta name="description" content="Flow Timer Pro - Advanced productivity timer with focus tracking and analytics">
+    <meta name="keywords" content="pomodoro, timer, productivity, focus, work">
+    <meta property="og:title" content="Flow Timer Pro">
+    <meta property="og:description" content="Advanced productivity timer with analytics">
+    <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary">
+    <!-- Optimized CSS loading with performance hints -->
+    <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:wght@400;500;600;700&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    
+    <!-- Fallback for browsers that don't support preload -->
+    <noscript>
+        <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
+    </noscript>
+    
+    <!-- Remove TailwindCSS JS as it's not needed for production -->
+    <!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.js"></script> -->
+    <style>
+        :root {
+            --primary-color: #eab308;
+            --primary-gradient: linear-gradient(135deg, #eab308, #f59e0b);
+            --glass-bg: rgba(255, 255, 255, 0.08);
+            --glass-border: rgba(255, 255, 255, 0.12);
+            --shadow-light: 0 8px 32px rgba(0, 0, 0, 0.15);
+            --shadow-heavy: 0 20px 60px rgba(0, 0, 0, 0.3);
+            --blur-light: blur(16px);
+            --blur-heavy: blur(24px);
+            --border-radius: 24px;
+            --transition: all 0.4s cubic-bezier(0.23, 1, 0.320, 1);
+        }
+        
+        .font-modern { font-family: 'Inter', system-ui, sans-serif; }
+        .font-classic { font-family: 'Playfair Display', Georgia, serif; }
+        .font-mono { font-family: 'JetBrains Mono', 'Fira Code', monospace; }
+        .font-rounded { font-family: 'Nunito', 'Comfortaa', sans-serif; }
+        
+        /* Enhanced Glass Morphism */
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: var(--blur-light);
+            -webkit-backdrop-filter: var(--blur-light);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-light);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .glass-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+        }
+        
+        .glass-button {
+            background: var(--glass-bg);
+            backdrop-filter: var(--blur-light);
+            -webkit-backdrop-filter: var(--blur-light);
+            border: 1px solid var(--glass-border);
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .glass-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s;
+        }
+        
+        .glass-button:hover::before {
+            left: 100%;
+        }
+        
+        .glass-button {
+            will-change: transform, background-color;
+        }
+        
+        .glass-button:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-1px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+            border-color: rgba(255, 255, 255, 0.25);
+        }
+        
+        /* Enhanced Color System */
+        .gradient-blue { background: linear-gradient(135deg, #3b82f6, #1e40af, #1e3a8a); }
+        .gradient-purple { background: linear-gradient(135deg, #8b5cf6, #7c3aed, #6d28d9); }
+        .gradient-green { background: linear-gradient(135deg, #10b981, #059669, #047857); }
+        .gradient-orange { background: linear-gradient(135deg, #f59e0b, #d97706, #b45309); }
+        .gradient-pink { background: linear-gradient(135deg, #ec4899, #db2777, #be185d); }
+        .gradient-teal { background: linear-gradient(135deg, #14b8a6, #0d9488, #0f766e); }
+        .gradient-gold { background: linear-gradient(135deg, #eab308, #f59e0b, #d97706); }
+        .gradient-indigo { background: linear-gradient(135deg, #6366f1, #4f46e5, #4338ca); }
+        .gradient-cyan { background: linear-gradient(135deg, #06b6d4, #0891b2, #0e7490); }
+        
+        /* Enhanced Animations */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            33% { transform: translateY(-8px) rotate(1deg); }
+            66% { transform: translateY(-4px) rotate(-1deg); }
+        }
+        
+        @keyframes pulse-glow {
+            0%, 100% { 
+                transform: scale(1);
+                opacity: 0.8;
+            }
+            50% { 
+                transform: scale(1.02);
+                opacity: 1;
+            }
+        }
+        
+        @keyframes pulse-glow-shadow {
+            0%, 100% { box-shadow: 0 8px 25px rgba(234, 179, 8, 0.2); }
+            50% { box-shadow: 0 12px 35px rgba(234, 179, 8, 0.4); }
+        }
+        
+        @keyframes gradient-shift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        @keyframes slideInUp {
+            from { transform: translateY(30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        @keyframes bounceIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            50% { transform: scale(1.05); }
+            70% { transform: scale(0.9); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        .animate-float { animation: float 8s ease-in-out infinite; }
+        .animate-pulse-glow { 
+            animation: pulse-glow 3s ease-in-out infinite;
+        }
+        
+        .animate-pulse-glow-shadow { 
+            animation: pulse-glow-shadow 3s ease-in-out infinite;
+        }
+        .animate-gradient { 
+            background-size: 300% 300%;
+            animation: gradient-shift 8s ease infinite;
+        }
+        .animate-slide-up { animation: slideInUp 0.6s ease-out; }
+        .animate-bounce-in { animation: bounceIn 0.8s ease-out; }
+        
+        /* Enhanced Button Styles */
+        .btn-primary {
+            background: var(--primary-gradient);
+            box-shadow: 0 4px 15px rgba(234, 179, 8, 0.3);
+            border: none;
+            color: #1f2937;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+            will-change: transform, box-shadow;
+        }
+        
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transform: translateX(-100%);
+            transition: transform 0.6s;
+        }
+        
+        .btn-primary:hover::before {
+            transform: translateX(100%);
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px) scale(1.01);
+            box-shadow: 0 8px 25px rgba(234, 179, 8, 0.4);
+        }
+        
+        .btn-secondary {
+            background: rgba(75, 85, 99, 0.8);
+            backdrop-filter: var(--blur-light);
+            border: 1px solid rgba(156, 163, 175, 0.3);
+            color: #e5e7eb;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn-secondary:hover {
+            background: rgba(107, 114, 128, 0.9);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        /* Enhanced Progress Bars */
+        .progress-container {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+        
+        .progress-fill {
+            background: var(--primary-gradient);
+            height: 100%;
+            border-radius: 20px;
+            position: relative;
+            transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow: hidden;
+        }
+        
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+            animation: shimmer 3s infinite;
+        }
+        
+        @keyframes shimmer {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+        
+        /* Enhanced Typography */
+        .text-gradient {
+            background: var(--primary-gradient);
+            background-size: 200% 200%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: gradient-shift 4s ease infinite;
+        }
+        
+        .timer-display {
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.02em;
+            text-shadow: 0 0 30px rgba(234, 179, 8, 0.4);
+        }
+        
+        /* Enhanced Cards */
+        .hover-lift {
+            transition: var(--transition);
+        }
+        
+        .hover-lift {
+            will-change: transform;
+        }
+        
+        .hover-lift:hover {
+            transform: translateY(-4px) scale(1.01);
+            box-shadow: var(--shadow-heavy);
+        }
+        
+        /* Enhanced Color Picker */
+        .color-option {
+            border-radius: 16px;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+            aspect-ratio: 1;
+        }
+        
+        .color-option::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transform: rotate(45deg) translateY(-100%);
+            transition: transform 0.6s;
+        }
+        
+        .color-option:hover::before {
+            transform: rotate(45deg) translateY(100%);
+        }
+        
+        .color-option {
+            will-change: transform;
+        }
+        
+        .color-option:hover {
+            transform: scale(1.05) rotate(2deg);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+        }
+        
+        /* Enhanced Scrollbar - Optimized */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: rgba(75, 85, 99, 0.2);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary-color);
+            border-radius: 4px;
+            transition: background-color 0.2s ease;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #f59e0b;
+        }
+        
+        /* Critical CSS - Inlined for faster initial render */
+        * {
+            box-sizing: border-box;
+        }
+        
+        /* Prevent layout shift */
+        #app {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1f2937, #111827);
+        }
+        
+        /* Loading optimization */
+        .lazy-load {
+            opacity: 0;
+            transition: opacity 0.3s ease-in-out;
+        }
+        
+        .lazy-load.loaded {
+            opacity: 1;
+        }
+        
+        .glass-card,
+        .glass-button,
+        .btn-primary,
+        .btn-secondary {
+            backface-visibility: hidden;
+            perspective: 1000px;
+        }
+        
+        .animate-float,
+        .animate-gradient,
+        .timer-display {
+            transform: translateZ(0);
+        }
+        
+        /* Reduce motion for users who prefer it */
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
+            
+            .animate-float,
+            .animate-pulse-glow,
+            .animate-gradient {
+                animation: none !important;
+            }
+        }
+        
+        /* Mobile Optimizations */
+        @media (max-width: 768px) {
+            .glass-card {
+                margin: 0.5rem;
+                border-radius: 20px;
+            }
+            
+            .timer-display {
+                font-size: clamp(2rem, 8vw, 4rem);
+            }
+        }
+        
+        /* Focus states for accessibility */
+        .glass-button:focus,
+        .btn-primary:focus,
+        .btn-secondary:focus {
+            outline: 3px solid rgba(234, 179, 8, 0.6);
+            outline-offset: 2px;
+        }
+        
+        /* Enhanced notification styles */
+        .notification {
+            position: fixed;
+            top: 2rem;
+            right: 2rem;
+            background: var(--glass-bg);
+            backdrop-filter: var(--blur-heavy);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+            box-shadow: var(--shadow-heavy);
+            z-index: 1000;
+            transform: translateX(100%);
+            transition: transform 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        /* Enhanced freeze overlay */
+        .freeze-overlay {
+            backdrop-filter: blur(20px);
+            background: radial-gradient(circle, rgba(239, 68, 68, 0.1) 0%, rgba(0, 0, 0, 0.8) 100%);
+        }
+        
+        /* Particle animation background */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            opacity: 0.1;
+            z-index: -1;
+        }
+        
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: var(--primary-color);
+            border-radius: 50%;
+            animation: float-particle linear infinite;
+        }
+        
+        @keyframes float-particle {
+            0% {
+                opacity: 0;
+                transform: translateY(100vh) scale(0);
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-100px) scale(1);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="particles" class="particles" aria-hidden="true"></div>
+    <main id="app" role="main" aria-label="Flow Timer Pro Application"></main>
+    
+    <!-- Keyboard shortcuts help (hidden by default) -->
+    <div id="shortcuts-help" class="sr-only" aria-live="assertive" role="status">
+        <p>Keyboard shortcuts: Space to start/pause, S to stop, M to switch modes, D to toggle theme</p>
+    </div>
+
+    <script>
+        // Constants for better maintainability
+        const CONSTANTS = {
+            FUN_TIME_LIMIT: 600, // 10 minutes in seconds
+            FUN_TIME_WARNING: 480, // 8 minutes in seconds
+            FUN_TIME_CAUTION: 420, // 7 minutes in seconds
+            STORAGE_KEY: 'flowTimerProState',
+            DEBOUNCE_DELAY: 100,
+            ANIMATION_DURATION: 300
+        };
+
+        // Initialize state with localStorage support
+        let state = loadState() || {
+            isRunning: false,
+            mode: 'work',
+            workTime: 0,
+            funTime: 0,
+            currentSessionTime: 0,
+            showSettings: false,
+            showProfiles: false,
+            showTimeSettings: false,
+            showStats: false,
+            showGoals: false,
+            isDark: true,
+            primaryColor: 'gold',
+            fontSize: 'medium',
+            fontFamily: 'modern',
+            currentProfile: 'default',
+            workSessionLength: 25, // minutes
+            shortBreakLength: 5, // minutes
+            longBreakLength: 15, // minutes
+            funTimeRatio: 0.5, // ratio of work time that converts to fun time
+            autoBreakReminder: true,
+            soundEnabled: true,
+            sessionsUntilLongBreak: 4,
+            continuousFunTime: 0, // track continuous fun time
+            funTimeStarted: null, // when continuous fun time started
+            isOverEarned: false, // track if fun time exceeds earned time
+            isFrozen: false, // track if app is frozen due to excess fun time
+            totalSessions: 0, // track total completed sessions
+            lastSessionDate: null, // track last session date
+            dailyWorkTime: {}, // track daily work time
+            weeklyStats: {}, // track weekly statistics
+            streakDays: 0,
+            longestStreak: 0,
+            preferences: {
+                showParticles: true,
+                enableHaptics: true,
+                advancedStats: true,
+                goalReminders: true
+            }
+        };
+
+        let intervalId = null;
+        let startTime = null;
+        let sessionCount = 0;
+        let renderTimeout = null;
+        let isRendering = false; // Prevent recursive rendering
+        let autoSaveIntervalId = null;
+        let renderFrameId = null;
+        let keyboardHandler = null;
+        
+        // Performance optimization utilities
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+        
+        // Optimized render with frame scheduling
+        const debouncedRender = debounce(() => {
+            if (renderFrameId) {
+                cancelAnimationFrame(renderFrameId);
+            }
+            renderFrameId = requestAnimationFrame(() => {
+                if (!isRendering) {
+                    render();
+                }
+            });
+        }, 16); // 60fps max
+        
+        // Initialize debouncedSaveState after debounce function is defined
+        let debouncedSaveState;
+        
+        // Initialize debounced functions after debounce is defined
+        debouncedSaveState = debounce(() => {
+            try {
+                saveState();
+            } catch (error) {
+                console.error('Debounced save failed:', error);
+            }
+        }, 1000);
+        
+        // Global error handling
+        window.addEventListener('error', (event) => {
+            console.error('Global error:', event.error);
+            // Try to save state on critical errors
+            try {
+                saveState();
+            } catch (saveError) {
+                console.error('Emergency save failed:', saveError);
+            }
+        });
+        
+        window.addEventListener('unhandledrejection', (event) => {
+            console.error('Unhandled promise rejection:', event.reason);
+        });
+
+        // Enhanced profiles with more options
+        const profiles = {
+            default: {
+                name: 'Balanced Focus',
+                workSessionLength: 25,
+                shortBreakLength: 5,
+                longBreakLength: 15,
+                funTimeRatio: 0.5,
+                primaryColor: 'gold',
+                fontFamily: 'modern',
+                autoBreakReminder: true,
+                sessionsUntilLongBreak: 4,
+                icon: '⚖️',
+                description: 'Perfect balance between work and rest'
+            },
+            'brooke-harris': {
+                name: 'Brooke Harris Special',
+                workSessionLength: 45,
+                shortBreakLength: 10,
+                longBreakLength: 30,
+                funTimeRatio: 0.75,
+                primaryColor: 'purple',
+                fontFamily: 'rounded',
+                autoBreakReminder: true,
+                sessionsUntilLongBreak: 3,
+                icon: '💜',
+                description: 'Extended sessions with generous fun time'
+            },
+            pomodoro: {
+                name: 'Classic Pomodoro',
+                workSessionLength: 25,
+                shortBreakLength: 5,
+                longBreakLength: 15,
+                funTimeRatio: 0.3,
+                primaryColor: 'orange',
+                fontFamily: 'modern',
+                autoBreakReminder: true,
+                sessionsUntilLongBreak: 4,
+                icon: '🍅',
+                description: 'Traditional Pomodoro technique'
+            },
+            deep_work: {
+                name: 'Deep Work',
+                workSessionLength: 90,
+                shortBreakLength: 15,
+                longBreakLength: 45,
+                funTimeRatio: 1.0,
+                primaryColor: 'green',
+                fontFamily: 'classic',
+                autoBreakReminder: true,
+                sessionsUntilLongBreak: 2,
+                icon: '🧠',
+                description: 'Extended focus for complex tasks'
+            },
+            quick_bursts: {
+                name: 'Quick Bursts',
+                workSessionLength: 15,
+                shortBreakLength: 3,
+                longBreakLength: 10,
+                funTimeRatio: 0.4,
+                primaryColor: 'pink',
+                fontFamily: 'mono',
+                autoBreakReminder: false,
+                sessionsUntilLongBreak: 6,
+                icon: '⚡',
+                description: 'Short, intense focus sessions'
+            }
+        };
+
+        const colorOptions = [
+            { name: 'Gold', value: 'gold', gradient: 'gradient-gold' },
+            { name: 'Blue', value: 'blue', gradient: 'gradient-blue' },
+            { name: 'Purple', value: 'purple', gradient: 'gradient-purple' },
+            { name: 'Green', value: 'green', gradient: 'gradient-green' },
+            { name: 'Orange', value: 'orange', gradient: 'gradient-orange' },
+            { name: 'Pink', value: 'pink', gradient: 'gradient-pink' },
+            { name: 'Teal', value: 'teal', gradient: 'gradient-teal' },
+            { name: 'Indigo', value: 'indigo', gradient: 'gradient-indigo' },
+            { name: 'Cyan', value: 'cyan', gradient: 'gradient-cyan' }
+        ];
+
+        const fontOptions = [
+            { name: 'Modern', value: 'modern' },
+            { name: 'Classic', value: 'classic' },
+            { name: 'Mono', value: 'mono' },
+            { name: 'Rounded', value: 'rounded' }
+        ];
+
+        // Performance optimization: Debounced save
+        // Optimized state management
+        let lastSavedState = null;
+        let pendingChanges = new Set();
+        
+        function saveState() {
+            try {
+                const stateToSave = {
+                    ...state,
+                    // Don't save transient states
+                    isRunning: false,
+                    currentSessionTime: 0,
+                    continuousFunTime: 0,
+                    funTimeStarted: null,
+                    isFrozen: false
+                };
+                
+                // Only save if state actually changed
+                const stateJson = JSON.stringify(stateToSave);
+                if (lastSavedState === stateJson) {
+                    return;
+                }
+                
+                localStorage.setItem(CONSTANTS.STORAGE_KEY, stateJson);
+                lastSavedState = stateJson;
+                pendingChanges.clear();
+                
+            } catch (error) {
+                console.error('Failed to save state:', error);
+                // Try to free up space by cleaning old data
+                cleanupOldData();
+            }
+        }
+        
+        function markStateChanged(property) {
+            pendingChanges.add(property);
+        }
+        
+        function hasChanges() {
+            return pendingChanges.size > 0;
+        }
+
+        function loadState() {
+            try {
+                const savedState = localStorage.getItem(CONSTANTS.STORAGE_KEY);
+                if (savedState) {
+                    const parsed = JSON.parse(savedState);
+                    
+                    // Migrate and clean data
+                    const migrated = migrateAndCleanData(parsed);
+                    
+                    // Store for comparison in saveState
+                    lastSavedState = JSON.stringify(migrated);
+                    
+                    return migrated;
+                }
+            } catch (error) {
+                console.error('Failed to load state:', error);
+                localStorage.removeItem(CONSTANTS.STORAGE_KEY);
+            }
+            return null;
+        }
+        
+        function migrateAndCleanData(data) {
+            // Ensure required properties exist
+            const migrated = {
+                ...data,
+                dailyWorkTime: data.dailyWorkTime || {},
+                weeklyStats: data.weeklyStats || {},
+                totalSessions: data.totalSessions || 0,
+                preferences: {
+                    showParticles: true,
+                    enableHaptics: true,
+                    advancedStats: true,
+                    goalReminders: true,
+                    ...data.preferences
+                }
+            };
+            
+            // Clean old daily data immediately on load
+            cleanupDailyStats(migrated);
+            
+            return migrated;
+        }
+
+        // Performance optimization: Prevent recursive rendering
+        // Cache DOM elements for better performance
+        let cachedElements = {};
+        
+        function getCachedElement(id) {
+            if (!cachedElements[id]) {
+                cachedElements[id] = document.getElementById(id);
+            }
+            return cachedElements[id];
+        }
+        
+        // Track what needs to be updated to avoid unnecessary renders
+        let lastRenderHash = '';
+        
+        function generateRenderHash() {
+            return JSON.stringify({
+                mode: state.mode,
+                currentSessionTime: state.currentSessionTime,
+                isRunning: state.isRunning,
+                isFrozen: state.isFrozen,
+                isOverEarned: state.isOverEarned,
+                theme: state.isDark,
+                showSettings: state.showSettings,
+                showProfiles: state.showProfiles,
+                showStats: state.showStats
+            });
+        }
+        
+        function render() {
+            if (isRendering) return;
+            isRendering = true;
+            
+            try {
+                const app = document.getElementById('app');
+                if (!app) {
+                    console.error('App element not found');
+                    return;
+                }
+                
+                // Simple full render for now to ensure it works
+                renderFullApp();
+                
+            } catch (error) {
+                console.error('Render error:', error);
+                // Emergency fallback
+                const app = document.getElementById('app');
+                if (app) {
+                    app.innerHTML = '<div class="min-h-screen bg-gray-900 text-white p-8 text-center"><h1 class="text-4xl">Flow Timer Pro</h1><p class="mt-4">Loading...</p></div>';
+                }
+            } finally {
+                isRendering = false;
+            }
+        }
+        
+        function renderFullApp() {
+            try {
+                const sizeClasses = getFontSizeClasses();
+                const themeClasses = state.isDark 
+                    ? 'bg-gray-900 text-white' 
+                    : 'bg-gradient-to-br from-gray-50 to-gray-100 text-gray-900';
+                const cardClasses = state.isDark
+                    ? 'glass-card'
+                    : 'bg-white border-gray-200 shadow-xl';
+
+                // Warning colors for over-earned fun time
+                const warningBg = state.isOverEarned ? (state.isDark ? 'bg-red-900' : 'bg-red-100') : '';
+                const warningText = state.isOverEarned ? (state.isDark ? 'text-red-300' : 'text-red-700') : '';
+                const warningBorder = state.isOverEarned ? 'border-red-500' : '';
+
+                const app = getCachedElement('app');
+                app.innerHTML = `
+                    <div class="min-h-screen transition-all duration-500 ${themeClasses} font-${state.fontFamily} ${state.isFrozen ? 'relative' : ''}">
+                        ${state.isFrozen ? `
+                        <div class="fixed inset-0 z-50 flex items-center justify-center freeze-overlay animate-bounce-in">
+                            <div class="glass-card rounded-3xl p-12 text-center shadow-2xl max-w-md mx-4 animate-pulse-glow">
+                                <div class="text-6xl mb-6 animate-float">⏰</div>
+                                <h2 class="text-3xl font-bold text-red-400 mb-4">APP FROZEN!</h2>
+                                <p class="text-lg mb-6 text-gray-300">You've exceeded 10 minutes of continuous fun time.</p>
+                                <div class="text-2xl font-bold text-gradient mb-6 animate-gradient">GET TO IT, JUST DO IT! 🎯</div>
+                                <button onclick="unfreezeApp()" 
+                                    class="btn-primary px-8 py-4 rounded-xl font-bold text-lg transform hover:scale-105">
+                                    Switch to Productive Time
+                                </button>
+                            </div>
+                        </div>
+                        ` : ''}
+                        
+                        <div class="container mx-auto px-6 py-12 max-w-6xl">
+                            <div class="flex justify-between items-center mb-12">
+                                <div class="flex items-center gap-4">
+                                    <h1 class="font-bold text-4xl md:text-5xl text-gradient animate-float">
+                                        Flow Timer Pro
+                                    </h1>
+                                    <div class="hidden md:flex text-sm glass-card px-4 py-2 rounded-full">
+                                        v2.0 Enhanced
+                                    </div>
+                                </div>
+                                <div class="flex gap-3 flex-wrap">
+                                    <button onclick="toggleProfiles()" class="glass-button p-4 rounded-2xl transition-all duration-300 hover:scale-110 text-white ${state.isFrozen ? 'opacity-50 cursor-not-allowed' : ''}" title="Profiles" ${state.isFrozen ? 'disabled' : ''}>
+                                        <span class="text-lg">👤</span>
+                                    </button>
+                                    <button onclick="toggleTimeSettings()" class="glass-button p-4 rounded-2xl transition-all duration-300 hover:scale-110 text-white ${state.isFrozen ? 'opacity-50 cursor-not-allowed' : ''}" title="Time Settings" ${state.isFrozen ? 'disabled' : ''}>
+                                        <span class="text-lg">⏰</span>
+                                    </button>
+                                    <button onclick="toggleStats()" class="glass-button p-4 rounded-2xl transition-all duration-300 hover:scale-110 text-white ${state.isFrozen ? 'opacity-50 cursor-not-allowed' : ''}" title="Statistics" ${state.isFrozen ? 'disabled' : ''}>
+                                        <span class="text-lg">📊</span>
+                                    </button>
+                                    <button onclick="toggleTheme()" class="glass-button p-4 rounded-2xl transition-all duration-300 hover:scale-110 text-white ${state.isFrozen ? 'opacity-50 cursor-not-allowed' : ''}" ${state.isFrozen ? 'disabled' : ''}>
+                                        <span class="text-lg">${state.isDark ? '☀️' : '🌙'}</span>
+                                    </button>
+                                    <button onclick="toggleSettings()" class="glass-button p-4 rounded-2xl transition-all duration-300 hover:scale-110 text-white ${state.isFrozen ? 'opacity-50 cursor-not-allowed' : ''}" ${state.isFrozen ? 'disabled' : ''}>
+                                        <span class="text-lg">⚙️</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            ${renderPanels(cardClasses)}
+                            ${renderWarnings(warningBg, warningText, warningBorder)}
+                            ${renderMainTimer(cardClasses, warningBorder, sizeClasses)}
+                            ${renderStatsCards()}
+                            ${renderFooter()}
+                        </div>
+                    </div>
+                `;
+                
+                // Store current state for selective updates
+                app.dataset.showSettings = state.showSettings;
+                app.dataset.showProfiles = state.showProfiles;
+                app.dataset.showStats = state.showStats;
+                
+                // Clear cached elements since DOM was recreated
+                cachedElements = {};
+                
+            } catch (error) {
+                console.error('Full render error:', error);
+            }
+        }
+        
+        function renderUpdatesOnly() {
+            try {
+                // Update timer display
+                updateTimerDisplay();
+                
+                // Update progress bars
+                updateProgressBars();
+                
+                // Update statistics
+                updateStatsDisplay();
+                
+                // Update freeze overlay
+                updateFreezeOverlay();
+                
+            } catch (error) {
+                console.error('Selective render error:', error);
+                // Fallback to full render
+                renderFullApp();
+            }
+        }
+        
+        function updateTimerDisplay() {
+            const timerElement = document.querySelector('.timer-display');
+            if (timerElement) {
+                const minutes = Math.floor(state.currentSessionTime / 60);
+                const seconds = state.currentSessionTime % 60;
+                timerElement.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            }
+        }
+        
+        function updateProgressBars() {
+            const progressBar = document.querySelector('.progress-fill');
+            if (progressBar && state.mode === 'work') {
+                const progress = Math.min(100, (state.currentSessionTime / (state.workSessionLength * 60)) * 100);
+                progressBar.style.width = `${progress}%`;
+            }
+        }
+        
+        function updateStatsDisplay() {
+            // Update work time stat
+            const workTimeElement = document.querySelector('[data-stat="workTime"]');
+            if (workTimeElement) {
+                const hours = Math.floor(state.workTime / 3600);
+                const minutes = Math.floor((state.workTime % 3600) / 60);
+                workTimeElement.textContent = `${hours}h ${minutes}m`;
+            }
+            
+            // Update fun time stat
+            const funTimeElement = document.querySelector('[data-stat="funTime"]');
+            if (funTimeElement) {
+                const hours = Math.floor(state.funTime / 3600);
+                const minutes = Math.floor((state.funTime % 3600) / 60);
+                funTimeElement.textContent = `${hours}h ${minutes}m`;
+            }
+        }
+        
+        function updateFreezeOverlay() {
+            const overlay = document.querySelector('.freeze-overlay');
+            if (state.isFrozen && !overlay) {
+                // Create freeze overlay
+                renderFullApp();
+            } else if (!state.isFrozen && overlay) {
+                // Remove freeze overlay
+                overlay.remove();
+            }
+        }
+
+        function renderPanels(cardClasses) {
+            let panelsHtml = '';
+            
+            if (state.showProfiles) {
+                panelsHtml += `
+                <div class="${cardClasses} rounded-3xl p-8 mb-12 glass-effect hover-lift animate-slide-up">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="font-bold text-2xl text-gradient">Productivity Profiles</h3>
+                        <div class="text-sm text-gray-400 bg-gray-800 px-3 py-1 rounded-full">
+                            Current: ${profiles[state.currentProfile]?.name || 'Custom'}
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                        ${Object.entries(profiles).map(([key, profile]) => `
+                            <div onclick="loadProfile('${key}')" 
+                                class="p-6 rounded-2xl border-2 cursor-pointer transition-all duration-300 hover-lift ${
+                                    state.currentProfile === key 
+                                        ? 'border-gold bg-gradient-to-br from-yellow-500/20 to-orange-500/20 animate-pulse-glow' 
+                                        : 'glass-card border-gray-600 hover:border-gray-500'
+                                }">
+                                <div class="flex items-center gap-3 mb-3">
+                                    <span class="text-2xl">${profile.icon}</span>
+                                    <h4 class="font-semibold text-lg font-${profile.fontFamily} ${state.currentProfile === key ? 'text-gradient' : ''}">${profile.name}</h4>
+                                </div>
+                                <p class="text-sm text-gray-400 mb-4">${profile.description}</p>
+                                <div class="text-sm space-y-2 text-gray-400">
+                                    <div class="flex justify-between"><span>Work:</span><span class="font-medium">${profile.workSessionLength}min</span></div>
+                                    <div class="flex justify-between"><span>Break:</span><span class="font-medium">${profile.shortBreakLength}min</span></div>
+                                    <div class="flex justify-between"><span>Fun Ratio:</span><span class="font-medium">${Math.round(profile.funTimeRatio * 100)}%</span></div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+                `;
+            }
+
+            if (state.showTimeSettings) {
+                panelsHtml += `
+                <div class="${cardClasses} rounded-3xl p-8 mb-12 glass-effect hover-lift animate-slide-up">
+                    <h3 class="font-bold text-2xl text-gradient mb-8">Time & Session Settings</h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                        <div class="space-y-3">
+                            <label class="block text-lg font-medium text-gray-300">Work Session (min)</label>
+                            <input type="number" value="${state.workSessionLength}" min="5" max="120" 
+                                onchange="updateWorkSessionLength(parseInt(this.value))"
+                                class="w-full p-4 rounded-xl glass-card text-white placeholder-gray-400 focus:ring-2 focus:ring-gold border-none">
+                        </div>
+                        
+                        <div class="space-y-3">
+                            <label class="block text-lg font-medium text-gray-300">Short Break (min)</label>
+                            <input type="number" value="${state.shortBreakLength}" min="1" max="30" 
+                                onchange="updateShortBreakLength(parseInt(this.value))"
+                                class="w-full p-4 rounded-xl glass-card text-white placeholder-gray-400 focus:ring-2 focus:ring-gold border-none">
+                        </div>
+                        
+                        <div class="space-y-3">
+                            <label class="block text-lg font-medium text-gray-300">Long Break (min)</label>
+                            <input type="number" value="${state.longBreakLength}" min="5" max="60" 
+                                onchange="updateLongBreakLength(parseInt(this.value))"
+                                class="w-full p-4 rounded-xl glass-card text-white placeholder-gray-400 focus:ring-2 focus:ring-gold border-none">
+                        </div>
+                        
+                        <div class="space-y-3">
+                            <label class="block text-lg font-medium text-gray-300">Fun Time Ratio</label>
+                            <select value="${state.funTimeRatio}" 
+                                onchange="updateFunTimeRatio(parseFloat(this.value))"
+                                class="w-full p-4 rounded-xl glass-card text-white focus:ring-2 focus:ring-gold border-none">
+                                <option value="0.25">25% (4:1)</option>
+                                <option value="0.33">33% (3:1)</option>
+                                <option value="0.5">50% (2:1)</option>
+                                <option value="0.75">75% (4:3)</option>
+                                <option value="1.0">100% (1:1)</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-10 space-y-6">
+                        <div class="flex items-center justify-between p-4 glass-card rounded-xl">
+                            <span class="text-lg font-medium">Break reminders</span>
+                            <button onclick="toggleAutoBreakReminder()" 
+                                class="px-6 py-3 rounded-xl transition-all duration-300 font-medium ${
+                                    state.autoBreakReminder 
+                                        ? 'btn-primary' 
+                                        : 'btn-secondary'
+                                }">
+                                ${state.autoBreakReminder ? '✅ On' : '❌ Off'}
+                            </button>
+                        </div>
+                        
+                        <div class="flex items-center justify-between p-4 glass-card rounded-xl">
+                            <span class="text-lg font-medium">Sound notifications</span>
+                            <button onclick="toggleSoundEnabled()" 
+                                class="px-6 py-3 rounded-xl transition-all duration-300 font-medium ${
+                                    state.soundEnabled 
+                                        ? 'btn-primary' 
+                                        : 'btn-secondary'
+                                }">
+                                ${state.soundEnabled ? '🔊 On' : '🔇 Off'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                `;
+            }
+
+            if (state.showSettings) {
+                panelsHtml += `
+                <div class="${cardClasses} rounded-3xl p-8 mb-12 glass-effect hover-lift animate-slide-up">
+                    <h3 class="font-bold text-2xl text-gradient mb-8">Customize Your Experience</h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-10">
+                        <div class="space-y-4">
+                            <label class="block text-lg font-medium text-gray-300 mb-4">Color Theme</label>
+                            <div class="grid grid-cols-3 gap-3">
+                                ${colorOptions.map(color => `
+                                    <button onclick="changeColor('${color.value}')" 
+                                        class="color-option w-full h-16 rounded-xl transition-all duration-300 ${color.gradient} ${state.primaryColor === color.value ? 'ring-4 ring-offset-2 ring-' + color.value + ' ring-offset-gray-900' : 'hover:scale-105'}" 
+                                        title="${color.name}">
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <div class="space-y-4">
+                            <label class="block text-lg font-medium text-gray-300 mb-4">Font Size</label>
+                            <div class="space-y-3">
+                                ${['small', 'medium', 'large'].map(size => `
+                                    <button onclick="changeFontSize('${size}')" 
+                                        class="w-full p-4 rounded-xl transition-all duration-300 capitalize font-medium hover-lift ${
+                                            state.fontSize === size 
+                                                ? 'btn-primary' 
+                                                : 'btn-secondary'
+                                        }">
+                                        ${size}
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <div class="space-y-4">
+                            <label class="block text-lg font-medium text-gray-300 mb-4">Font Style</label>
+                            <div class="space-y-3">
+                                ${fontOptions.map(font => `
+                                    <button onclick="changeFontFamily('${font.value}')" 
+                                        class="w-full p-4 rounded-xl transition-all duration-300 font-${font.value} font-medium hover-lift ${
+                                            state.fontFamily === font.value 
+                                                ? 'btn-primary' 
+                                                : 'btn-secondary'
+                                        }">
+                                        ${font.name}
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                `;
+            }
+
+            if (state.showStats) {
+                const last7Days = [];
+                const today = new Date();
+                
+                for (let i = 6; i >= 0; i--) {
+                    const date = new Date(today);
+                    date.setDate(date.getDate() - i);
+                    const dateStr = date.toDateString();
+                    last7Days.push({
+                        label: date.toLocaleDateString('en', { weekday: 'short' }),
+                        value: state.dailyWorkTime[dateStr] || 0
+                    });
+                }
+
+                panelsHtml += `
+                <div class="${cardClasses} rounded-3xl p-8 mb-12 glass-effect hover-lift animate-slide-up">
+                    <h3 class="font-bold text-2xl text-gradient mb-8 flex items-center gap-3">
+                        <span class="text-3xl">📊</span>
+                        Statistics Overview
+                    </h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                        <div class="glass-card rounded-2xl p-6">
+                            <h4 class="font-semibold text-lg mb-4 text-gray-300">Today's Progress</h4>
+                            <div class="space-y-3">
+                                <div class="flex justify-between">
+                                    <span>Work Time:</span>
+                                    <span class="font-bold text-gradient">${formatTime(state.dailyWorkTime[new Date().toDateString()] || 0)}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>Total Sessions:</span>
+                                    <span class="font-bold text-gradient">${state.totalSessions}</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="glass-card rounded-2xl p-6">
+                            <h4 class="font-semibold text-lg mb-4 text-gray-300">This Week</h4>
+                            <div class="space-y-3">
+                                <div class="flex justify-between">
+                                    <span>Total Work:</span>
+                                    <span class="font-bold text-gradient">${formatTime(last7Days.reduce((sum, day) => sum + day.value, 0))}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>Average Daily:</span>
+                                    <span class="font-bold text-gradient">${formatTime(Math.round(last7Days.reduce((sum, day) => sum + day.value, 0) / 7))}</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="glass-card rounded-2xl p-6">
+                            <h4 class="font-semibold text-lg mb-4 text-gray-300">Streaks</h4>
+                            <div class="space-y-3">
+                                <div class="flex justify-between">
+                                    <span>Current:</span>
+                                    <span class="font-bold text-gradient">${state.streakDays} days</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>Longest:</span>
+                                    <span class="font-bold text-gradient">${state.longestStreak} days</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="glass-card rounded-2xl p-6">
+                        <h4 class="font-semibold text-lg mb-4 text-gray-300">7-Day Activity</h4>
+                        <div class="grid grid-cols-7 gap-2">
+                            ${last7Days.map(day => `
+                                <div class="text-center">
+                                    <div class="text-xs text-gray-400 mb-2">${day.label}</div>
+                                    <div class="h-16 bg-gray-700 rounded-lg relative overflow-hidden">
+                                        <div class="absolute bottom-0 left-0 right-0 bg-gradient-gold transition-all duration-500" 
+                                             style="height: ${Math.min(100, (day.value / 3600) * 100)}%"></div>
+                                    </div>
+                                    <div class="text-xs text-gray-400 mt-1">${formatTime(day.value)}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+                `;
+            }
+
+            return panelsHtml;
+        }
+
+        function renderWarnings(warningBg, warningText, warningBorder) {
+            if (!state.isOverEarned) return '';
+            
+            return `
+                <div class="mb-12 p-8 rounded-3xl border-2 ${warningBorder} ${warningBg} animate-pulse-glow animate-slide-up">
+                    <div class="text-center">
+                        <div class="text-6xl mb-6 animate-float">⚠️</div>
+                        <h3 class="text-3xl font-bold ${warningText} mb-4">FUN TIME EXCEEDED!</h3>
+                        <p class="text-xl ${warningText} mb-6">
+                            You've used ${formatTime(state.funTime - calculateEarnedFunTime())} more fun time than earned!
+                        </p>
+                        <p class="text-lg opacity-70">Switch to productive time to earn more fun time</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderMainTimer(cardClasses, warningBorder, sizeClasses) {
+            const currentProfile = profiles[state.currentProfile];
+            
+            return `
+                <div class="${cardClasses} rounded-3xl p-12 mb-12 glass-effect ${warningBorder} hover-lift">
+                    <div class="text-center">
+                        <!-- Mode Selector -->
+                        <div class="mb-10">
+                            <div class="inline-flex rounded-2xl p-2 glass-card">
+                                <button onclick="switchMode('work')" 
+                                    class="px-8 py-4 rounded-xl transition-all duration-300 text-lg font-medium ${
+                                        state.mode === 'work' ? 'btn-primary shadow-lg' : 'text-gray-400 hover:text-white'
+                                    } ${state.isFrozen && state.mode !== 'work' ? 'opacity-50 cursor-not-allowed' : ''}" 
+                                    ${state.isFrozen && state.mode !== 'work' ? 'disabled' : ''}>
+                                    🎯 Productive Time
+                                </button>
+                                <button onclick="switchMode('fun')" 
+                                    class="px-8 py-4 rounded-xl transition-all duration-300 text-lg font-medium ${
+                                        state.mode === 'fun' ? 'btn-primary shadow-lg' : 'text-gray-400 hover:text-white'
+                                    } ${state.isFrozen && state.mode !== 'fun' ? 'opacity-50 cursor-not-allowed' : ''}" 
+                                    ${state.isFrozen && state.mode !== 'fun' ? 'disabled' : ''}>
+                                    🎮 Fun Time
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Timer Display -->
+                        <div class="mb-12">
+                            <div class="font-bold ${sizeClasses.timer} mb-4 transition-all duration-300 timer-display ${
+                                state.isOverEarned && state.mode === 'fun' ? 'animate-pulse text-red-400' : 'text-gradient animate-gradient'
+                            }"
+                                 role="timer"
+                                 aria-live="polite"
+                                 aria-label="Current session time: ${formatTime(state.currentSessionTime)}">
+                                ${formatTime(state.currentSessionTime)}
+                            </div>
+                            <p class="text-xl opacity-70 mb-8">Current Session</p>
+                        </div>
+
+                        <!-- Session Progress -->
+                        ${renderSessionProgress()}
+
+                        <!-- Control Buttons -->
+                        <div class="flex justify-center gap-6 mb-12">
+                            <button onclick="toggleTimer()" 
+                                aria-label="${state.isRunning ? 'Pause timer' : 'Start timer'}"
+                                class="btn-primary flex items-center gap-3 px-12 py-6 rounded-2xl font-bold text-xl shadow-lg ${state.isFrozen ? 'opacity-50 cursor-not-allowed' : ''}" 
+                                ${state.isFrozen ? 'disabled' : ''}
+                                ${state.isFrozen ? 'aria-disabled="true"' : ''}
+                                tabindex="0">
+                                <span aria-hidden="true">${state.isRunning ? '⏸️' : '▶️'}</span>
+                                ${state.isRunning ? 'Pause' : 'Start'}
+                            </button>
+                            
+                            <button onclick="stopTimer()" 
+                                aria-label="Stop timer and reset session"
+                                class="btn-secondary flex items-center gap-3 px-10 py-6 rounded-2xl font-bold text-xl ${state.isFrozen ? 'opacity-50 cursor-not-allowed' : ''}" 
+                                ${state.isFrozen ? 'disabled' : ''}
+                                ${state.isFrozen ? 'aria-disabled="true"' : ''}
+                                tabindex="0">
+                                <span aria-hidden="true">⏹️</span> Stop
+                            </button>
+                        </div>
+
+                        <!-- Profile Info -->
+                        <div class="mt-6 text-lg opacity-70">
+                            Profile: <span class="text-gradient font-medium">${currentProfile?.name || 'Custom'}</span>
+                        </div>
+
+                        <!-- Fun Time Info -->
+                        ${renderFunTimeInfo()}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderSessionProgress() {
+            if (state.mode === 'work') {
+                const progress = Math.min(100, (state.currentSessionTime / (state.workSessionLength * 60)) * 100);
+                return `
+                    <div class="mt-8 p-6 rounded-2xl glass-card">
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="text-lg font-medium">Session Progress</span>
+                            <span class="text-lg font-bold text-gradient">${Math.round(progress)}%</span>
+                        </div>
+                        <div class="progress-container w-full h-4 mb-4">
+                            <div class="progress-fill" style="width: ${progress}%"></div>
+                        </div>
+                        <div class="text-sm opacity-70">
+                            Target: ${state.workSessionLength} minutes
+                        </div>
+                    </div>
+                `;
+            } else {
+                const progress = Math.min(100, (state.continuousFunTime / CONSTANTS.FUN_TIME_LIMIT) * 100);
+                const warningClass = state.continuousFunTime > CONSTANTS.FUN_TIME_WARNING ? 'border-red-500 animate-pulse' : '';
+                
+                return `
+                    <div class="mt-8 p-6 rounded-2xl glass-card ${warningClass}">
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="text-lg font-medium">Continuous Fun Time</span>
+                            <span class="text-lg font-bold ${state.continuousFunTime > CONSTANTS.FUN_TIME_WARNING ? 'text-red-400' : 'text-gradient'}">
+                                ${formatTime(state.continuousFunTime)}
+                            </span>
+                        </div>
+                        <div class="progress-container w-full h-4 mb-4">
+                            <div class="${state.continuousFunTime > CONSTANTS.FUN_TIME_WARNING ? 'bg-red-500' : 'progress-fill'}" 
+                                style="width: ${progress}%"></div>
+                        </div>
+                        <div class="text-sm opacity-70 ${state.continuousFunTime > CONSTANTS.FUN_TIME_WARNING ? 'text-red-400 font-bold animate-pulse' : ''}">
+                            ${state.continuousFunTime > CONSTANTS.FUN_TIME_WARNING ? '⚠️ WARNING: Approaching 10-minute limit!' : 'Limit: 10 minutes'}
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function renderFunTimeInfo() {
+            if (state.mode !== 'fun') return '';
+            
+            const availableFunTime = getAvailableFunTime();
+            const isOverEarned = state.isOverEarned;
+            
+            return `
+                <div class="p-6 rounded-2xl mb-6 ${isOverEarned ? 'border-red-500 border-2 bg-red-900/20 animate-pulse' : 'glass-card'}">
+                    <p class="text-lg ${isOverEarned ? 'text-red-300' : 'text-blue-300'}">
+                        Available Fun Time: <span class="font-bold text-xl ${isOverEarned ? 'text-red-400' : 'text-gradient'}">${formatTime(availableFunTime)}</span>
+                    </p>
+                    <p class="text-base mt-2 opacity-70">
+                        Earning ${Math.round(state.funTimeRatio * 100)}% ratio from productive time
+                    </p>
+                    ${isOverEarned ? `
+                    <p class="text-base mt-3 font-bold text-red-300 animate-pulse">
+                        ⚠️ You're ${formatTime(state.funTime - calculateEarnedFunTime())} over your earned time!
+                    </p>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        function renderStatsCards() {
+            return `
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+                    <div class="glass-card rounded-2xl p-8 hover-lift">
+                        <div class="text-center">
+                            <div class="text-3xl mb-3 animate-float">💼</div>
+                            <div class="font-bold text-3xl md:text-4xl mb-2 text-gradient">
+                                ${formatTime(state.workTime)}
+                            </div>
+                            <p class="text-sm opacity-70 font-medium">Total Productive Time</p>
+                        </div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-8 hover-lift">
+                        <div class="text-center">
+                            <div class="text-3xl mb-3 animate-float">🎁</div>
+                            <div class="font-bold text-3xl md:text-4xl mb-2 text-gradient">
+                                ${formatTime(calculateEarnedFunTime())}
+                            </div>
+                            <p class="text-sm opacity-70 font-medium">Earned Fun Time</p>
+                            <p class="text-xs opacity-60 mt-2">${Math.round(state.funTimeRatio * 100)}% ratio</p>
+                        </div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-8 hover-lift ${state.isOverEarned ? 'border-red-500 border-2 bg-red-900/20' : ''}">
+                        <div class="text-center">
+                            <div class="text-3xl mb-3 animate-float">🎮</div>
+                            <div class="font-bold text-3xl md:text-4xl mb-2 ${state.isOverEarned ? 'text-red-400 animate-pulse' : 'text-gradient'}">
+                                ${formatTime(state.funTime)}
+                            </div>
+                            <p class="text-sm opacity-70 font-medium">Used Fun Time</p>
+                            ${state.isOverEarned ? `
+                            <p class="text-xs mt-2 font-bold text-red-300 animate-pulse">
+                                ⚠️ OVER LIMIT
+                            </p>
+                            ` : ''}
+                        </div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-8 hover-lift">
+                        <div class="text-center">
+                            <div class="text-3xl mb-3 animate-float">🔥</div>
+                            <div class="font-bold text-3xl md:text-4xl mb-2 text-gradient">
+                                ${state.streakDays}
+                            </div>
+                            <p class="text-sm opacity-70 font-medium">Day Streak</p>
+                            <p class="text-xs opacity-60 mt-2">Longest: ${state.longestStreak} days</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderFooter() {
+            return `
+                <div class="text-center mb-8">
+                    <button onclick="resetAll()" 
+                        class="btn-secondary flex items-center gap-3 mx-auto px-8 py-4 rounded-2xl font-bold text-lg hover-lift ${state.isFrozen ? 'opacity-50 cursor-not-allowed' : ''}" 
+                        ${state.isFrozen ? 'disabled' : ''}>
+                        🔄 Reset All Progress
+                    </button>
+                </div>
+                
+                <div class="text-center text-sm text-gray-500 mt-8">
+                    <p>Keyboard Shortcuts: Space (Start/Pause) • S (Stop) • M (Switch Mode) • D (Dark Mode)</p>
+                </div>
+            `;
+        }
+
+        // Core timer functions
+        function startTimer() {
+            if (!state.isRunning && !state.isFrozen) {
+                try {
+                    startTime = Date.now() - state.currentSessionTime * 1000;
+                    
+                    if (state.mode === 'fun' && state.funTimeStarted === null) {
+                        state.funTimeStarted = Date.now();
+                        state.continuousFunTime = 0;
+                    }
+                    
+                    intervalId = setInterval(() => {
+                        try {
+                            const elapsed = Math.floor((Date.now() - startTime) / 1000);
+                            state.currentSessionTime = elapsed;
+                            
+                            if (state.mode === 'work') {
+                                state.workTime++;
+                                updateDailyStats();
+                                updateStreak();
+                                state.funTimeStarted = null;
+                                state.continuousFunTime = 0;
+                            } else {
+                                state.funTime = (state.funTime || 0) + 1;
+                                if (state.funTimeStarted) {
+                                    state.continuousFunTime = Math.floor((Date.now() - state.funTimeStarted) / 1000);
+                                }
+                            }
+                            
+                            state.isOverEarned = state.funTime > calculateEarnedFunTime();
+                            
+                            if (state.mode === 'fun' && state.continuousFunTime >= CONSTANTS.FUN_TIME_LIMIT) {
+                                freezeApp();
+                                return;
+                            }
+                            
+                            checkSessionComplete();
+                            
+                            // Use debounced render for better performance
+                            debouncedRender();
+                        } catch (timerError) {
+                            console.error('Timer interval error:', timerError);
+                            // Don't stop the timer for minor errors, just log them
+                        }
+                    }, 1000);
+                    
+                    state.isRunning = true;
+                    debouncedRender();
+                } catch (error) {
+                    console.error('Failed to start timer:', error);
+                }
+            }
+        }
+
+        function pauseTimer() {
+            if (intervalId) {
+                clearInterval(intervalId);
+                intervalId = null;
+            }
+            state.isRunning = false;
+        }
+
+        function stopTimer() {
+            pauseTimer();
+            state.currentSessionTime = 0;
+            state.funTimeStarted = null;
+            state.continuousFunTime = 0;
+            debouncedRender();
+            debouncedSaveState();
+        }
+
+        function toggleTimer() {
+            if (state.isRunning) {
+                pauseTimer();
+            } else {
+                startTimer();
+            }
+        }
+
+        function switchMode(newMode) {
+            if (newMode && newMode !== state.mode && !state.isFrozen) {
+                pauseTimer();
+                state.currentSessionTime = 0;
+                state.mode = newMode;
+                
+                if (state.mode === 'work') {
+                    state.funTimeStarted = null;
+                    state.continuousFunTime = 0;
+                }
+                
+                debouncedRender();
+            }
+        }
+
+        function resetAll() {
+            if (confirm('Are you sure you want to reset all progress? This cannot be undone.')) {
+                pauseTimer();
+                const settings = {
+                    isDark: state.isDark,
+                    primaryColor: state.primaryColor,
+                    fontSize: state.fontSize,
+                    fontFamily: state.fontFamily,
+                    currentProfile: state.currentProfile,
+                    workSessionLength: state.workSessionLength,
+                    shortBreakLength: state.shortBreakLength,
+                    longBreakLength: state.longBreakLength,
+                    funTimeRatio: state.funTimeRatio,
+                    autoBreakReminder: state.autoBreakReminder,
+                    soundEnabled: state.soundEnabled,
+                    sessionsUntilLongBreak: state.sessionsUntilLongBreak,
+                    preferences: state.preferences
+                };
+                
+                state = {
+                    ...settings,
+                    isRunning: false,
+                    mode: 'work',
+                    workTime: 0,
+                    funTime: 0,
+                    currentSessionTime: 0,
+                    showSettings: false,
+                    showProfiles: false,
+                    showTimeSettings: false,
+                    showStats: false,
+                    showGoals: false,
+                    continuousFunTime: 0,
+                    funTimeStarted: null,
+                    isOverEarned: false,
+                    isFrozen: false,
+                    totalSessions: 0,
+                    streakDays: 0,
+                    longestStreak: 0,
+                    lastSessionDate: null,
+                    dailyWorkTime: {},
+                    weeklyStats: {}
+                };
+                
+                debouncedRender();
+                saveState();
+            }
+        }
+
+        // Utility functions
+        function formatTime(seconds) {
+            if (seconds < 60) return `${seconds}s`;
+            
+            const hours = Math.floor(seconds / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+            const secs = seconds % 60;
+            
+            if (hours > 0) {
+                return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            }
+            return `${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function getFontSizeClasses() {
+            const base = {
+                small: { timer: 'text-4xl md:text-6xl', label: 'text-sm', stats: 'text-lg' },
+                medium: { timer: 'text-5xl md:text-7xl', label: 'text-base', stats: 'text-xl' },
+                large: { timer: 'text-6xl md:text-8xl', label: 'text-lg', stats: 'text-2xl' }
+            };
+            return base[state.fontSize] || base.medium;
+        }
+
+        function calculateEarnedFunTime() {
+            try {
+                if (!state || typeof state.workTime !== 'number') {
+                    return 0;
+                }
+                
+                const ratio = state.funTimeRatio || 0.5;
+                if (typeof ratio !== 'number' || ratio < 0 || ratio > 1) {
+                    console.warn('Invalid funTimeRatio, using default 0.5');
+                    return Math.floor(state.workTime * 0.5);
+                }
+                
+                return Math.floor(state.workTime * ratio);
+            } catch (error) {
+                console.error('Error calculating earned fun time:', error);
+                return 0;
+            }
+        }
+
+        function getAvailableFunTime() {
+            return Math.max(0, calculateEarnedFunTime() - state.funTime);
+        }
+
+        // Batch daily stats updates to reduce frequency
+        let dailyStatsUpdateCount = 0;
+        
+        function updateDailyStats() {
+            const today = new Date().toDateString();
+            if (!state.dailyWorkTime[today]) {
+                state.dailyWorkTime[today] = 0;
+            }
+            state.dailyWorkTime[today]++;
+            
+            markStateChanged('dailyWorkTime');
+            
+            // Only clean up every 60 seconds to avoid excessive operations
+            dailyStatsUpdateCount++;
+            if (dailyStatsUpdateCount % 60 === 0) {
+                cleanupDailyStats(state);
+            }
+        }
+        
+        function cleanupDailyStats(stateData) {
+            const thirtyDaysAgo = new Date();
+            thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+            
+            let hasCleanedData = false;
+            Object.keys(stateData.dailyWorkTime).forEach(date => {
+                if (new Date(date) < thirtyDaysAgo) {
+                    delete stateData.dailyWorkTime[date];
+                    hasCleanedData = true;
+                }
+            });
+            
+            if (hasCleanedData) {
+                markStateChanged('dailyWorkTime');
+            }
+        }
+        
+        function cleanupOldData() {
+            try {
+                // Remove old localStorage entries
+                const keysToRemove = [];
+                for (let i = 0; i < localStorage.length; i++) {
+                    const key = localStorage.key(i);
+                    if (key && key.startsWith('flow-timer') && key !== CONSTANTS.STORAGE_KEY) {
+                        keysToRemove.push(key);
+                    }
+                }
+                
+                keysToRemove.forEach(key => {
+                    localStorage.removeItem(key);
+                });
+                
+                console.log(`Cleaned up ${keysToRemove.length} old localStorage entries`);
+            } catch (error) {
+                console.error('Failed to cleanup old data:', error);
+            }
+        }
+
+        function updateStreak() {
+            const today = new Date().toDateString();
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+            const yesterdayStr = yesterday.toDateString();
+            
+            if (state.lastSessionDate) {
+                const lastDate = new Date(state.lastSessionDate).toDateString();
+                if (lastDate === yesterdayStr || lastDate === today) {
+                    if (lastDate === yesterdayStr) {
+                        state.streakDays++;
+                    }
+                } else {
+                    state.streakDays = 1;
+                }
+            } else {
+                state.streakDays = 1;
+            }
+            
+            state.longestStreak = Math.max(state.longestStreak, state.streakDays);
+        }
+
+        function checkSessionComplete() {
+            const sessionLengthSeconds = state.workSessionLength * 60;
+            if (state.currentSessionTime >= sessionLengthSeconds && state.mode === 'work') {
+                if (state.autoBreakReminder && !state.sessionCompleted) {
+                    state.sessionCompleted = true;
+                    sessionCount++;
+                    state.totalSessions++;
+                    state.lastSessionDate = new Date().toISOString();
+                    
+                    if (state.soundEnabled) {
+                        playNotificationSound();
+                    }
+                    
+                    const isLongBreak = sessionCount % state.sessionsUntilLongBreak === 0;
+                    showNotification('Session Complete! 🎉', `Great work! ${isLongBreak ? 'Time for a long break!' : 'Time for a short break!'}`, 'success');
+                    
+                    saveState();
+                }
+            } else if (state.currentSessionTime < sessionLengthSeconds) {
+                state.sessionCompleted = false;
+            }
+        }
+
+        function playNotificationSound() {
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = 800;
+                oscillator.type = 'sine';
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+                
+                oscillator.start();
+                oscillator.stop(audioContext.currentTime + 0.5);
+            } catch (e) {
+                console.log('Audio not supported');
+            }
+        }
+
+        function showNotification(title, message, type = 'info') {
+            console.log(`${type.toUpperCase()}: ${title} - ${message}`);
+            
+            if ('Notification' in window && Notification.permission === 'granted') {
+                new Notification(title, { body: message });
+            }
+        }
+
+        function freezeApp() {
+            pauseTimer();
+            state.isFrozen = true;
+            if (state.soundEnabled) {
+                playNotificationSound();
+            }
+            debouncedRender();
+        }
+
+        function unfreezeApp() {
+            state.isFrozen = false;
+            state.funTimeStarted = null;
+            state.continuousFunTime = 0;
+            state.mode = 'work';
+            debouncedRender();
+        }
+
+        function loadProfile(profileKey) {
+            const profile = profiles[profileKey];
+            if (profile) {
+                state.currentProfile = profileKey;
+                state.workSessionLength = profile.workSessionLength;
+                state.shortBreakLength = profile.shortBreakLength;
+                state.longBreakLength = profile.longBreakLength;
+                state.funTimeRatio = profile.funTimeRatio;
+                state.primaryColor = profile.primaryColor;
+                state.fontFamily = profile.fontFamily;
+                state.autoBreakReminder = profile.autoBreakReminder;
+                state.sessionsUntilLongBreak = profile.sessionsUntilLongBreak;
+                debouncedRender();
+                saveState();
+            }
+        }
+
+        // Panel toggle functions
+        function toggleProfiles() {
+            state.showProfiles = !state.showProfiles;
+            state.showSettings = false;
+            state.showTimeSettings = false;
+            state.showStats = false;
+            debouncedRender();
+        }
+
+        function toggleTimeSettings() {
+            state.showTimeSettings = !state.showTimeSettings;
+            state.showSettings = false;
+            state.showProfiles = false;
+            state.showStats = false;
+            debouncedRender();
+        }
+
+        function toggleSettings() {
+            state.showSettings = !state.showSettings;
+            state.showProfiles = false;
+            state.showTimeSettings = false;
+            state.showStats = false;
+            debouncedRender();
+        }
+
+        function toggleStats() {
+            state.showStats = !state.showStats;
+            state.showSettings = false;
+            state.showProfiles = false;
+            state.showTimeSettings = false;
+            debouncedRender();
+        }
+
+        function toggleTheme() {
+            state.isDark = !state.isDark;
+            debouncedRender();
+            debouncedSaveState();
+        }
+
+        // Settings update functions
+        function updateWorkSessionLength(value) {
+            state.workSessionLength = value;
+            debouncedRender();
+            debouncedSaveState();
+        }
+
+        function updateShortBreakLength(value) {
+            state.shortBreakLength = value;
+            debouncedRender();
+            debouncedSaveState();
+        }
+
+        function updateLongBreakLength(value) {
+            state.longBreakLength = value;
+            debouncedRender();
+            debouncedSaveState();
+        }
+
+        function updateFunTimeRatio(value) {
+            state.funTimeRatio = value;
+            debouncedRender();
+            debouncedSaveState();
+        }
+
+        function toggleAutoBreakReminder() {
+            state.autoBreakReminder = !state.autoBreakReminder;
+            debouncedRender();
+            debouncedSaveState();
+        }
+
+        function toggleSoundEnabled() {
+            state.soundEnabled = !state.soundEnabled;
+            debouncedRender();
+            debouncedSaveState();
+        }
+
+        function changeColor(color) {
+            state.primaryColor = color;
+            debouncedRender();
+            debouncedSaveState();
+        }
+
+        function changeFontSize(size) {
+            state.fontSize = size;
+            debouncedRender();
+            debouncedSaveState();
+        }
+
+        function changeFontFamily(family) {
+            state.fontFamily = family;
+            debouncedRender();
+            debouncedSaveState();
+        }
+
+        // Enhanced particle system with performance optimization
+        let particlesCreated = false;
+        
+        function createParticles() {
+            if (!state.preferences.showParticles || particlesCreated) return;
+            
+            const particlesContainer = document.getElementById('particles');
+            if (!particlesContainer) return;
+            
+            // Use DocumentFragment for better performance
+            const fragment = document.createDocumentFragment();
+            
+            // Reduce particle count for better performance
+            const particleCount = window.innerWidth < 768 ? 8 : 12;
+            
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDuration = (Math.random() * 8 + 8) + 's';
+                particle.style.animationDelay = Math.random() * 8 + 's';
+                fragment.appendChild(particle);
+            }
+            
+            particlesContainer.appendChild(fragment);
+            particlesCreated = true;
+        }
+
+        // Keyboard shortcuts with proper cleanup management
+        keyboardHandler = (e) => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+            
+            if (e.code === 'Space' && !state.isFrozen) {
+                e.preventDefault();
+                toggleTimer();
+            } else if (e.code === 'KeyS' && !state.isFrozen) {
+                e.preventDefault();
+                stopTimer();
+            } else if (e.code === 'KeyM' && !state.isFrozen) {
+                e.preventDefault();
+                switchMode(state.mode === 'work' ? 'fun' : 'work');
+            } else if (e.code === 'KeyD') {
+                e.preventDefault();
+                toggleTheme();
+            }
+        };
+        
+        document.addEventListener('keydown', keyboardHandler);
+
+        // Request notification permission
+        if ('Notification' in window && Notification.permission === 'default') {
+            Notification.requestPermission();
+        }
+
+        // Optimized app initialization with fallback
+        function initializeApp() {
+            try {
+                console.log('Initializing Flow Timer Pro...');
+                
+                // Ensure state is valid
+                if (!state) {
+                    console.error('State not loaded, creating default state');
+                    state = {
+                        mode: 'work',
+                        currentSessionTime: 0,
+                        workTime: 0,
+                        funTime: 0,
+                        isRunning: false,
+                        isFrozen: false,
+                        isDark: true,
+                        currentProfile: 'default',
+                        workSessionLength: 25,
+                        funTimeRatio: 0.5,
+                        preferences: { showParticles: true }
+                    };
+                }
+                
+                // Initial render for critical content
+                render();
+                console.log('Initial render complete');
+                
+                // Lazy load non-critical features with fallback
+                if (window.requestIdleCallback) {
+                    requestIdleCallback(() => {
+                        lazyLoadFeatures();
+                    }, { timeout: 2000 });
+                } else {
+                    setTimeout(() => {
+                        lazyLoadFeatures();
+                    }, 100);
+                }
+                
+                // Mark app as loaded for performance tracking
+                if (performance.mark) {
+                    performance.mark('app-initialized');
+                }
+                
+                console.log('App initialization complete');
+                
+            } catch (error) {
+                console.error('Failed to initialize app:', error);
+                // Emergency fallback - create basic HTML
+                document.getElementById('app').innerHTML = `
+                    <div class="min-h-screen bg-gray-900 text-white p-8">
+                        <div class="max-w-2xl mx-auto text-center">
+                            <h1 class="text-4xl font-bold mb-8">Flow Timer Pro</h1>
+                            <div class="text-6xl font-mono mb-8">00:00</div>
+                            <div class="space-x-4">
+                                <button onclick="alert('Timer functionality loading...')" class="bg-yellow-500 text-black px-6 py-3 rounded-lg font-bold">▶️ Start</button>
+                                <button onclick="alert('Timer functionality loading...')" class="bg-gray-600 px-6 py-3 rounded-lg font-bold">⏹️ Stop</button>
+                            </div>
+                            <p class="mt-8 text-gray-400">Loading enhanced features...</p>
+                        </div>
+                    </div>
+                `;
+                // Try to load properly after a delay
+                setTimeout(() => {
+                    location.reload();
+                }, 3000);
+            }
+        }
+        
+        function lazyLoadFeatures() {
+            try {
+                // Create particles if enabled
+                if (state.preferences.showParticles) {
+                    createParticles();
+                }
+                
+                // Enable lazy-loaded elements
+                const lazyElements = document.querySelectorAll('.lazy-load');
+                lazyElements.forEach(el => {
+                    el.classList.add('loaded');
+                });
+                
+                // Initialize intersection observer for future lazy loading
+                if ('IntersectionObserver' in window) {
+                    setupIntersectionObserver();
+                }
+                
+            } catch (error) {
+                console.error('Failed to lazy load features:', error);
+            }
+        }
+        
+        function setupIntersectionObserver() {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('loaded');
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, {
+                threshold: 0.1,
+                rootMargin: '50px'
+            });
+            
+            // Observe any future lazy-load elements
+            document.querySelectorAll('.lazy-load:not(.loaded)').forEach(el => {
+                observer.observe(el);
+            });
+        }
+        
+        // Performance monitoring and service worker
+        function setupPerformanceMonitoring() {
+            if ('performance' in window && performance.measure) {
+                // Measure key performance metrics
+                window.addEventListener('load', () => {
+                    setTimeout(() => {
+                        const navigation = performance.getEntriesByType('navigation')[0];
+                        const paint = performance.getEntriesByType('paint');
+                        
+                        console.log('Performance Metrics:', {
+                            domContentLoaded: navigation.domContentLoadedEventEnd - navigation.domContentLoadedEventStart,
+                            firstPaint: paint.find(p => p.name === 'first-paint')?.startTime,
+                            firstContentfulPaint: paint.find(p => p.name === 'first-contentful-paint')?.startTime,
+                            loadComplete: navigation.loadEventEnd - navigation.loadEventStart
+                        });
+                    }, 1000);
+                });
+            }
+        }
+        
+        function registerServiceWorker() {
+            if ('serviceWorker' in navigator) {
+                window.addEventListener('load', () => {
+                    navigator.serviceWorker.register('/sw.js')
+                        .then(registration => {
+                            console.log('SW registered:', registration);
+                        })
+                        .catch(error => {
+                            console.log('SW registration failed:', error);
+                        });
+                });
+            }
+        }
+        
+        // Initialize when DOM is ready
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', () => {
+                initializeApp();
+                setupPerformanceMonitoring();
+                registerServiceWorker();
+            });
+        } else {
+            initializeApp();
+            setupPerformanceMonitoring();
+            registerServiceWorker();
+        }
+        
+        // Optimized auto-save with change detection
+        autoSaveIntervalId = setInterval(() => {
+            try {
+                // Only save if there are actual changes
+                if (hasChanges() || !lastSavedState) {
+                    saveState();
+                }
+            } catch (error) {
+                console.error('Auto-save failed:', error);
+            }
+        }, 15000); // More frequent saves but only when needed
+        
+        // Cleanup function for proper resource management
+        function cleanup() {
+            if (intervalId) {
+                clearInterval(intervalId);
+                intervalId = null;
+            }
+            if (autoSaveIntervalId) {
+                clearInterval(autoSaveIntervalId);
+                autoSaveIntervalId = null;
+            }
+            if (renderFrameId) {
+                cancelAnimationFrame(renderFrameId);
+                renderFrameId = null;
+            }
+            if (keyboardHandler) {
+                document.removeEventListener('keydown', keyboardHandler);
+                keyboardHandler = null;
+            }
+            
+            // Save state before cleanup
+            try {
+                saveState();
+            } catch (error) {
+                console.error('Final save failed:', error);
+            }
+        }
+        
+        // Handle page unload for cleanup
+        window.addEventListener('beforeunload', cleanup);
+        window.addEventListener('pagehide', cleanup);
+        
+        // Handle visibility change for better performance
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                // Pause non-essential operations when tab is hidden
+                if (state.preferences.showParticles) {
+                    const particles = document.getElementById('particles');
+                    if (particles) particles.style.display = 'none';
+                }
+            } else {
+                // Resume operations when tab becomes visible
+                if (state.preferences.showParticles) {
+                    const particles = document.getElementById('particles');
+                    if (particles) particles.style.display = 'block';
+                }
+                debouncedRender();
+            }
+        });
+    </script>
+</body>
+</html>
