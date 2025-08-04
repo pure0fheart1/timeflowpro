@@ -9,7 +9,10 @@
     <meta property="og:title" content="Flow Timer Pro">
     <meta property="og:description" content="Advanced productivity timer with analytics">
     <meta property="og:type" content="website">
-    <meta name="twitter:card" content="summary">
+    <meta property="og:image" content="flow-timer-pro-social.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="flow-timer-pro-social.png">
+    <link rel="icon" href="flow-timer-pro-icon.png" type="image/png">
     <!-- Optimized CSS loading with performance hints -->
     <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:wght@400;500;600;700&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
@@ -859,12 +862,18 @@
                         <div class="container mx-auto px-6 py-12 max-w-6xl">
                             <div class="flex justify-between items-center mb-12">
                                 <div class="flex items-center gap-4">
+                                    <img src="flow-timer-pro-icon.png" alt="Flow Timer Pro Icon" class="w-12 h-12 rounded-xl">
                                     <h1 class="font-bold text-4xl md:text-5xl text-gradient animate-float">
                                         Flow Timer Pro
                                     </h1>
                                     <div class="hidden md:flex text-sm glass-card px-4 py-2 rounded-full">
-                                        v2.0 Enhanced
+                                        ${isPremiumUser() ? 'Premium' : 'Free'}
                                     </div>
+                                    ${!isPremiumUser() ? `
+                                        <button onclick="showUpgradePrompt('premium features')" class="btn-primary px-4 py-2 rounded-lg font-bold text-sm animate-pulse">
+                                            ⭐ Upgrade
+                                        </button>
+                                    ` : ''}
                                 </div>
                                 <div class="flex gap-3 flex-wrap">
                                     <button onclick="toggleProfiles()" class="glass-button p-4 rounded-2xl transition-all duration-300 hover:scale-110 text-white ${state.isFrozen ? 'opacity-50 cursor-not-allowed' : ''}" title="Profiles" ${state.isFrozen ? 'disabled' : ''}>
@@ -1441,6 +1450,25 @@
                         ${state.isFrozen ? 'disabled' : ''}>
                         🔄 Reset All Progress
                     </button>
+                    
+                    ${!isPremiumUser() ? `
+                        <div class="mt-8 p-6 rounded-2xl border-2 border-yellow-500/30 bg-gradient-to-r from-yellow-500/10 to-orange-500/10">
+                            <div class="flex items-center justify-between">
+                                <div class="text-left">
+                                    <h3 class="text-xl font-bold text-gradient mb-2">🚀 Unlock Premium Features</h3>
+                                    <p class="text-gray-300 text-sm">
+                                        Advanced analytics, unlimited sessions, custom themes & more!
+                                    </p>
+                                </div>
+                                <div class="text-right">
+                                    <button onclick="showUpgradePrompt('all premium features')" class="btn-primary px-6 py-3 rounded-xl font-bold">
+                                        Upgrade Now
+                                    </button>
+                                    <div class="text-xs text-gray-400 mt-1">7-day free trial</div>
+                                </div>
+                            </div>
+                        </div>
+                    ` : ''}
                 </div>
                 
                 <div class="text-center text-sm text-gray-500 mt-8">
@@ -1457,6 +1485,12 @@
         // Core timer functions
         function startTimer() {
             if (!state.isRunning && !state.isFrozen) {
+                // Check session limits for free users
+                if (!canStartNewSession()) {
+                    showUpgradePrompt('unlimited sessions');
+                    return false;
+                }
+                
                 try {
                     startTime = Date.now() - state.currentSessionTime * 1000;
                     
