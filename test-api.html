@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>API Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background: #1a1a1a; color: white; }
+        .test-result { margin: 10px 0; padding: 10px; border-radius: 5px; }
+        .success { background: #2d5016; border: 1px solid #4caf50; }
+        .error { background: #5d1a1a; border: 1px solid #f44336; }
+        button { padding: 10px 20px; margin: 5px; border: none; border-radius: 5px; background: #4caf50; color: white; cursor: pointer; }
+        button:hover { background: #45a049; }
+        input { padding: 8px; margin: 5px; border: 1px solid #555; background: #333; color: white; border-radius: 3px; }
+    </style>
+</head>
+<body>
+    <h1>Flow Timer Pro - API Test</h1>
+    
+    <div>
+        <h3>1. Test Backend Connection</h3>
+        <button onclick="testHealth()">Test Health Endpoint</button>
+        <div id="healthResult"></div>
+    </div>
+
+    <div>
+        <h3>2. Test User Registration</h3>
+        <input type="text" id="testName" placeholder="Name" value="Test User">
+        <input type="email" id="testEmail" placeholder="Email" value="test@example.com">
+        <input type="password" id="testPassword" placeholder="Password" value="TestPass123!">
+        <button onclick="testSignup()">Test Signup</button>
+        <div id="signupResult"></div>
+    </div>
+
+    <div>
+        <h3>3. Test Login</h3>
+        <button onclick="testLogin()">Test Login (use signup credentials)</button>
+        <div id="loginResult"></div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:3001/api';
+
+        async function testHealth() {
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                const data = await response.json();
+                
+                document.getElementById('healthResult').innerHTML = 
+                    `<div class="test-result success">✅ Backend connected successfully!<br>Response: ${JSON.stringify(data, null, 2)}</div>`;
+            } catch (error) {
+                document.getElementById('healthResult').innerHTML = 
+                    `<div class="test-result error">❌ Backend connection failed: ${error.message}</div>`;
+            }
+        }
+
+        async function testSignup() {
+            const name = document.getElementById('testName').value;
+            const email = document.getElementById('testEmail').value;
+            const password = document.getElementById('testPassword').value;
+
+            try {
+                const response = await fetch(`${API_BASE}/auth/register`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ name, email, password })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    document.getElementById('signupResult').innerHTML = 
+                        `<div class="test-result success">✅ Signup successful!<br>User: ${data.data.user.name}<br>Token received: ${data.data.token ? 'Yes' : 'No'}</div>`;
+                    
+                    // Store token for login test
+                    window.testToken = data.data.token;
+                } else {
+                    document.getElementById('signupResult').innerHTML = 
+                        `<div class="test-result error">❌ Signup failed: ${data.error}</div>`;
+                }
+            } catch (error) {
+                document.getElementById('signupResult').innerHTML = 
+                    `<div class="test-result error">❌ Signup request failed: ${error.message}</div>`;
+            }
+        }
+
+        async function testLogin() {
+            const email = document.getElementById('testEmail').value;
+            const password = document.getElementById('testPassword').value;
+
+            try {
+                const response = await fetch(`${API_BASE}/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    document.getElementById('loginResult').innerHTML = 
+                        `<div class="test-result success">✅ Login successful!<br>User: ${data.data.user.name}<br>Token received: ${data.data.token ? 'Yes' : 'No'}</div>`;
+                } else {
+                    document.getElementById('loginResult').innerHTML = 
+                        `<div class="test-result error">❌ Login failed: ${data.error}</div>`;
+                }
+            } catch (error) {
+                document.getElementById('loginResult').innerHTML = 
+                    `<div class="test-result error">❌ Login request failed: ${error.message}</div>`;
+            }
+        }
+
+        // Auto-test health on page load
+        window.onload = () => {
+            setTimeout(testHealth, 1000);
+        };
+    </script>
+</body>
+</html>

@@ -508,6 +508,8 @@
             showTimeSettings: false,
             showStats: false,
             showGoals: false,
+            showAuth: false,
+            showSignup: false,
             isDark: true,
             primaryColor: 'gold',
             fontSize: 'medium',
@@ -537,6 +539,21 @@
                 goalReminders: true
             }
         };
+
+        // Authentication state
+        let authState = {
+            isAuthenticated: false,
+            user: null,
+            token: null,
+            refreshToken: null,
+            subscription: null,
+            tokenExpiry: null,
+            lastActivity: Date.now()
+        };
+
+        // Session management variables
+        let sessionCheckInterval = null;
+        let activityTimeout = null;
 
         let intervalId = null;
         let startTime = null;
@@ -579,10 +596,21 @@
         debouncedSaveState = debounce(() => {
             try {
                 saveState();
+                // Auto-sync to cloud if authenticated
+                if (authState.isAuthenticated) {
+                    syncUserData();
+                }
             } catch (error) {
                 console.error('Debounced save failed:', error);
             }
         }, 1000);
+
+        // Debounced cloud sync function
+        const debouncedCloudSync = debounce(() => {
+            if (authState.isAuthenticated) {
+                syncUserData();
+            }
+        }, 5000); // Sync every 5 seconds max
         
         // Global error handling
         window.addEventListener('error', (event) => {
@@ -691,6 +719,14 @@
         // Optimized state management
         let lastSavedState = null;
         let pendingChanges = new Set();
+
+        // Helper functions for premium status
+        function isPremiumUser() {
+            return authState.isAuthenticated && authState.user && 
+                   (authState.user.subscription?.type === 'premium' || 
+                    (authState.user.subscription?.type === 'trial' && 
+                     authState.user.subscription?.trialEndsAt > new Date()));
+        }
         
         function saveState() {
             try {
@@ -739,7 +775,9 @@
                     const migrated = migrateAndCleanData(parsed);
                     
                     // Store for comparison in saveState
-                    lastSavedState = JSON.stringify(migrated);
+                    if (lastSavedState === null) {
+                        lastSavedState = JSON.stringify(migrated);
+                    }
                     
                     return migrated;
                 }
@@ -770,6 +808,463 @@
             cleanupDailyStats(migrated);
             
             return migrated;
+        }
+
+        // Authentication API functions
+        const API_BASE_URL = window.location.origin === 'null' || window.location.protocol === 'file:' 
+            ? 'http://localhost:3001/api' 
+            : '/api';
+
+        function loadAuthState() {
+            try {
+                const authData = localStorage.getItem('flow_timer_auth');
+                if (authData) {
+                    authState = JSON.parse(authData);
+                }
+            } catch (error) {
+                console.error('Failed to load auth state:', error);
+                localStorage.removeItem('flow_timer_auth');
+            }
+        }
+
+        function saveAuthState() {
+            try {
+                localStorage.setItem('flow_timer_auth', JSON.stringify(authState));
+            } catch (error) {
+                console.error('Failed to save auth state:', error);
+            }
+        }
+
+        async function apiCall(endpoint, options = {}) {
+            const url = `${API_BASE_URL}${endpoint}`;
+            const config = {
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...options.headers
+                },
+                ...options
+            };
+
+            if (authState.token) {
+                config.headers.Authorization = `Bearer ${authState.token}`;
+            }
+
+            try {
+                const response = await fetch(url, config);
+                
+                // Check if response is actually JSON
+                const contentType = response.headers.get('content-type');
+                if (!contentType || !contentType.includes('application/json')) {
+                    const text = await response.text();
+                    console.error('Server returned non-JSON response:', text.substring(0, 200));
+                    throw new Error('Server error: Expected JSON response but received HTML. Please check if the backend server is running.');
+                }
+                
+                const data = await response.json();
+
+                if (!response.ok) {
+                    if (response.status === 401 && authState.refreshToken) {
+                        const refreshed = await refreshAuthToken();
+                        if (refreshed) {
+                            config.headers.Authorization = `Bearer ${authState.token}`;
+                            const retryResponse = await fetch(url, config);
+                            const retryContentType = retryResponse.headers.get('content-type');
+                            if (!retryContentType || !retryContentType.includes('application/json')) {
+                                const retryText = await retryResponse.text();
+                                console.error('Server returned non-JSON response on retry:', retryText.substring(0, 200));
+                                throw new Error('Server error: Expected JSON response but received HTML. Please check if the backend server is running.');
+                            }
+                            return await retryResponse.json();
+                        }
+                    }
+                    throw new Error(data.error || 'API request failed');
+                }
+
+                return data;
+            } catch (error) {
+                console.error('API call failed:', error);
+                throw error;
+            }
+        }
+
+        async function registerUser(userData) {
+            try {
+                const response = await apiCall('/auth/register', {
+                    method: 'POST',
+                    body: JSON.stringify(userData)
+                });
+
+                if (response.success) {
+                    authState.isAuthenticated = true;
+                    authState.user = response.data.user;
+                    authState.token = response.data.token;
+                    authState.refreshToken = response.data.refreshToken;
+                    authState.lastActivity = Date.now();
+                    // Set token expiry (JWT tokens expire in 24h by default)
+                    authState.tokenExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
+                    saveAuthState();
+                    initializeSessionManagement();
+                }
+
+                return response;
+            } catch (error) {
+                throw error;
+            }
+        }
+
+        async function loginUser(credentials) {
+            try {
+                const response = await apiCall('/auth/login', {
+                    method: 'POST',
+                    body: JSON.stringify(credentials)
+                });
+
+                if (response.success) {
+                    authState.isAuthenticated = true;
+                    authState.user = response.data.user;
+                    authState.token = response.data.token;
+                    authState.refreshToken = response.data.refreshToken;
+                    authState.lastActivity = Date.now();
+                    // Set token expiry (JWT tokens expire in 24h by default)
+                    authState.tokenExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
+                    saveAuthState();
+                    initializeSessionManagement();
+                }
+
+                return response;
+            } catch (error) {
+                throw error;
+            }
+        }
+
+        async function logoutUser() {
+            try {
+                if (authState.token) {
+                    await apiCall('/auth/logout', {
+                        method: 'POST',
+                        body: JSON.stringify({ refreshToken: authState.refreshToken })
+                    });
+                }
+            } catch (error) {
+                console.error('Logout API call failed:', error);
+            }
+
+            // Cleanup session management
+            cleanupSessionManagement();
+
+            authState.isAuthenticated = false;
+            authState.user = null;
+            authState.token = null;
+            authState.refreshToken = null;
+            authState.subscription = null;
+            authState.tokenExpiry = null;
+            authState.lastActivity = Date.now();
+            localStorage.removeItem('flow_timer_auth');
+        }
+
+        async function refreshAuthToken() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ refreshToken: authState.refreshToken })
+                });
+
+                // Check if response is actually JSON
+                const contentType = response.headers.get('content-type');
+                if (!contentType || !contentType.includes('application/json')) {
+                    const text = await response.text();
+                    console.error('Server returned non-JSON response for refresh:', text.substring(0, 200));
+                    throw new Error('Server error: Expected JSON response but received HTML. Please check if the backend server is running.');
+                }
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    authState.token = data.data.token;
+                    authState.refreshToken = data.data.refreshToken;
+                    authState.tokenExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
+                    authState.lastActivity = Date.now();
+                    saveAuthState();
+                    return true;
+                }
+            } catch (error) {
+                console.error('Token refresh failed:', error);
+            }
+
+            // Refresh failed, logout user
+            await logoutUser();
+            return false;
+        }
+
+        async function syncUserData() {
+            if (!authState.isAuthenticated) return;
+
+            try {
+                const syncData = {
+                    settings: {
+                        workSessionLength: state.workSessionLength,
+                        shortBreakLength: state.shortBreakLength,
+                        longBreakLength: state.longBreakLength,
+                        funTimeRatio: state.funTimeRatio,
+                        autoBreakReminder: state.autoBreakReminder,
+                        soundEnabled: state.soundEnabled,
+                        theme: state.primaryColor,
+                        fontFamily: state.fontFamily,
+                        darkMode: state.isDark
+                    },
+                    stats: {
+                        totalWorkTime: state.workTime,
+                        totalFunTime: state.funTime,
+                        totalSessions: state.totalSessions,
+                        streakDays: state.streakDays,
+                        longestStreak: state.longestStreak
+                    },
+                    currentSession: {
+                        isRunning: state.isRunning,
+                        mode: state.mode,
+                        currentSessionTime: state.currentSessionTime,
+                        profile: state.currentProfile
+                    }
+                };
+
+                const response = await apiCall('/data/sync', {
+                    method: 'POST',
+                    body: JSON.stringify(syncData)
+                });
+
+                if (response.success) {
+                    console.log('Data synced successfully');
+                }
+            } catch (error) {
+                console.error('Data sync failed:', error);
+            }
+        }
+
+        async function saveCompletedSession(sessionData) {
+            if (!authState.isAuthenticated) return;
+
+            try {
+                const response = await apiCall('/data/session', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        mode: sessionData.mode,
+                        duration: sessionData.duration,
+                        startTime: sessionData.startTime,
+                        endTime: sessionData.endTime,
+                        completed: sessionData.completed || true,
+                        profile: sessionData.profile || state.currentProfile
+                    })
+                });
+
+                if (response.success) {
+                    console.log('Session saved to cloud successfully');
+                }
+            } catch (error) {
+                console.error('Failed to save session to cloud:', error);
+            }
+        }
+
+        async function loadUserDataFromCloud() {
+            if (!authState.isAuthenticated) return;
+
+            try {
+                const response = await apiCall('/data');
+
+                if (response.success && response.data) {
+                    const cloudData = response.data;
+                    
+                    // Merge cloud settings with local state
+                    if (cloudData.settings) {
+                        state.workSessionLength = cloudData.settings.workSessionLength || state.workSessionLength;
+                        state.shortBreakLength = cloudData.settings.shortBreakLength || state.shortBreakLength;
+                        state.longBreakLength = cloudData.settings.longBreakLength || state.longBreakLength;
+                        state.funTimeRatio = cloudData.settings.funTimeRatio || state.funTimeRatio;
+                        state.autoBreakReminder = cloudData.settings.autoBreakReminder ?? state.autoBreakReminder;
+                        state.soundEnabled = cloudData.settings.soundEnabled ?? state.soundEnabled;
+                        state.primaryColor = cloudData.settings.theme || state.primaryColor;
+                        state.fontFamily = cloudData.settings.fontFamily || state.fontFamily;
+                        state.isDark = cloudData.settings.darkMode ?? state.isDark;
+                    }
+
+                    // Merge cloud stats with local state (take the higher values)
+                    if (cloudData.stats) {
+                        state.workTime = Math.max(state.workTime, cloudData.stats.totalWorkTime || 0);
+                        state.funTime = Math.max(state.funTime, cloudData.stats.totalFunTime || 0);
+                        state.totalSessions = Math.max(state.totalSessions, cloudData.stats.totalSessions || 0);
+                        state.streakDays = Math.max(state.streakDays, cloudData.stats.streakDays || 0);
+                        state.longestStreak = Math.max(state.longestStreak, cloudData.stats.longestStreak || 0);
+                    }
+
+                    // Save merged state
+                    saveState();
+                    debouncedRender();
+                    
+                    console.log('User data loaded from cloud successfully');
+                }
+            } catch (error) {
+                console.error('Failed to load user data from cloud:', error);
+            }
+        }
+
+        // Session management and security functions
+        function initializeSessionManagement() {
+            if (!authState.isAuthenticated) return;
+
+            // Set up periodic token refresh check
+            if (sessionCheckInterval) {
+                clearInterval(sessionCheckInterval);
+            }
+
+            sessionCheckInterval = setInterval(() => {
+                checkTokenExpiry();
+                checkUserActivity();
+            }, 60000); // Check every minute
+
+            // Set up activity tracking
+            setupActivityTracking();
+
+            // Initial checks
+            checkTokenExpiry();
+            
+            // Load user data from cloud
+            loadUserDataFromCloud();
+        }
+
+        function setupActivityTracking() {
+            // Track user activity
+            const activityEvents = ['mousedown', 'mousemove', 'keypress', 'scroll', 'touchstart', 'click'];
+            
+            const updateLastActivity = debounce(() => {
+                authState.lastActivity = Date.now();
+                saveAuthState();
+            }, 1000);
+
+            activityEvents.forEach(event => {
+                document.addEventListener(event, updateLastActivity, { passive: true });
+            });
+
+            // Also track timer interactions as activity
+            const originalStartTimer = startTimer;
+            const originalStopTimer = stopTimer;
+            const originalSwitchMode = switchMode;
+
+            window.startTimer = function() {
+                updateLastActivity();
+                return originalStartTimer.apply(this, arguments);
+            };
+
+            window.stopTimer = function() {
+                updateLastActivity();
+                return originalStopTimer.apply(this, arguments);
+            };
+
+            window.switchMode = function() {
+                updateLastActivity();
+                return originalSwitchMode.apply(this, arguments);
+            };
+        }
+
+        function checkTokenExpiry() {
+            if (!authState.isAuthenticated || !authState.tokenExpiry) return;
+
+            const now = Date.now();
+            const expiry = new Date(authState.tokenExpiry).getTime();
+            const timeUntilExpiry = expiry - now;
+
+            // Refresh token if it expires in the next 5 minutes
+            if (timeUntilExpiry < 5 * 60 * 1000 && timeUntilExpiry > 0) {
+                refreshAuthToken();
+            } else if (timeUntilExpiry <= 0) {
+                // Token has expired
+                handleExpiredSession();
+            }
+        }
+
+        function checkUserActivity() {
+            if (!authState.isAuthenticated) return;
+
+            const now = Date.now();
+            const timeSinceActivity = now - authState.lastActivity;
+            const maxInactivity = 8 * 60 * 60 * 1000; // 8 hours
+
+            if (timeSinceActivity > maxInactivity) {
+                handleInactiveSession();
+            }
+        }
+
+        async function handleExpiredSession() {
+            console.log('Session expired, attempting refresh...');
+            
+            const refreshed = await refreshAuthToken();
+            if (!refreshed) {
+                showSessionExpiredModal();
+            }
+        }
+
+        function handleInactiveSession() {
+            console.log('User inactive for too long, logging out...');
+            logoutUser();
+            showInactivityModal();
+        }
+
+        function showSessionExpiredModal() {
+            const modal = document.createElement('div');
+            modal.className = 'fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-70';
+            modal.innerHTML = `
+                <div class="glass-card rounded-3xl p-8 max-w-md mx-4 text-center">
+                    <div class="text-6xl mb-4">⏰</div>
+                    <h3 class="text-2xl font-bold text-gradient mb-4">Session Expired</h3>
+                    <p class="text-gray-300 mb-6">Your session has expired for security reasons. Please log in again to continue.</p>
+                    <div class="flex gap-3">
+                        <button onclick="this.parentElement.parentElement.parentElement.remove(); showLogin();" 
+                                class="btn-primary flex-1 py-3 rounded-xl font-bold">
+                            Log In Again
+                        </button>
+                        <button onclick="this.parentElement.parentElement.parentElement.remove();" 
+                                class="glass-button flex-1 py-3 rounded-xl font-bold">
+                            Continue Offline
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        function showInactivityModal() {
+            const modal = document.createElement('div');
+            modal.className = 'fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-70';
+            modal.innerHTML = `
+                <div class="glass-card rounded-3xl p-8 max-w-md mx-4 text-center">
+                    <div class="text-6xl mb-4">😴</div>
+                    <h3 class="text-2xl font-bold text-gradient mb-4">Logged Out Due to Inactivity</h3>
+                    <p class="text-gray-300 mb-6">You've been automatically logged out after 8 hours of inactivity for security reasons.</p>
+                    <div class="flex gap-3">
+                        <button onclick="this.parentElement.parentElement.parentElement.remove(); showLogin();" 
+                                class="btn-primary flex-1 py-3 rounded-xl font-bold">
+                            Log In Again
+                        </button>
+                        <button onclick="this.parentElement.parentElement.parentElement.remove();" 
+                                class="glass-button flex-1 py-3 rounded-xl font-bold">
+                            Continue Offline
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        function cleanupSessionManagement() {
+            if (sessionCheckInterval) {
+                clearInterval(sessionCheckInterval);
+                sessionCheckInterval = null;
+            }
+            if (activityTimeout) {
+                clearTimeout(activityTimeout);
+                activityTimeout = null;
+            }
         }
 
         // Performance optimization: Prevent recursive rendering
@@ -876,6 +1371,22 @@
                                     ` : ''}
                                 </div>
                                 <div class="flex gap-3 flex-wrap">
+                                    ${!authState.isAuthenticated ? `
+                                        <button onclick="showLogin()" class="glass-button px-4 py-2 rounded-xl transition-all duration-300 hover:scale-105 text-white font-semibold" title="Login">
+                                            Login
+                                        </button>
+                                        <button onclick="showSignup()" class="btn-primary px-4 py-2 rounded-xl transition-all duration-300 hover:scale-105 font-semibold" title="Sign Up">
+                                            Sign Up
+                                        </button>
+                                    ` : `
+                                        <div class="glass-button px-4 py-2 rounded-xl text-white flex items-center gap-2">
+                                            <span class="text-lg">👋</span>
+                                            <span class="font-semibold">${authState.user?.name || 'User'}</span>
+                                        </div>
+                                        <button onclick="logoutUser(); debouncedRender();" class="glass-button px-4 py-2 rounded-xl transition-all duration-300 hover:scale-105 text-white" title="Logout">
+                                            Logout
+                                        </button>
+                                    `}
                                     <button onclick="toggleProfiles()" class="glass-button p-4 rounded-2xl transition-all duration-300 hover:scale-110 text-white ${state.isFrozen ? 'opacity-50 cursor-not-allowed' : ''}" title="Profiles" ${state.isFrozen ? 'disabled' : ''}>
                                         <span class="text-lg">👤</span>
                                     </button>
@@ -1224,6 +1735,100 @@
                                 </div>
                             `).join('')}
                         </div>
+                    </div>
+                </div>
+                `;
+            }
+
+            // Authentication modals
+            if (state.showAuth) {
+                panelsHtml += `
+                <div class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 animate-fade-in" onclick="hideAuth(event)">
+                    <div class="${cardClasses} rounded-3xl p-8 max-w-md w-full mx-4 animate-slide-up" onclick="event.stopPropagation()">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="font-bold text-2xl text-gradient">Login</h3>
+                            <button onclick="hideAuth()" class="glass-button p-2 rounded-xl text-white hover:scale-110 transition-transform">
+                                <span class="text-lg">✕</span>
+                            </button>
+                        </div>
+                        
+                        <form id="loginForm" onsubmit="handleLogin(event)">
+                            <div class="space-y-4 mb-6">
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Email</label>
+                                    <input type="email" name="email" required 
+                                        class="w-full p-3 rounded-xl bg-gray-800 border border-gray-600 text-white focus:border-gold focus:outline-none transition-colors"
+                                        placeholder="Enter your email">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Password</label>
+                                    <input type="password" name="password" required 
+                                        class="w-full p-3 rounded-xl bg-gray-800 border border-gray-600 text-white focus:border-gold focus:outline-none transition-colors"
+                                        placeholder="Enter your password">
+                                </div>
+                            </div>
+                            
+                            <div id="loginError" class="hidden mb-4 p-3 bg-red-900 border border-red-500 rounded-xl text-red-300 text-sm"></div>
+                            
+                            <div class="flex gap-3">
+                                <button type="submit" class="btn-primary flex-1 py-3 rounded-xl font-bold transition-all duration-300 hover:scale-105">
+                                    Login
+                                </button>
+                                <button type="button" onclick="showSignup()" class="glass-button flex-1 py-3 rounded-xl font-bold transition-all duration-300 hover:scale-105">
+                                    Sign Up Instead
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                `;
+            }
+
+            if (state.showSignup) {
+                panelsHtml += `
+                <div class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 animate-fade-in" onclick="hideAuth(event)">
+                    <div class="${cardClasses} rounded-3xl p-8 max-w-md w-full mx-4 animate-slide-up" onclick="event.stopPropagation()">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="font-bold text-2xl text-gradient">Sign Up</h3>
+                            <button onclick="hideAuth()" class="glass-button p-2 rounded-xl text-white hover:scale-110 transition-transform">
+                                <span class="text-lg">✕</span>
+                            </button>
+                        </div>
+                        
+                        <form id="signupForm" onsubmit="handleSignup(event)">
+                            <div class="space-y-4 mb-6">
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Name</label>
+                                    <input type="text" name="name" required 
+                                        class="w-full p-3 rounded-xl bg-gray-800 border border-gray-600 text-white focus:border-gold focus:outline-none transition-colors"
+                                        placeholder="Enter your full name">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Email</label>
+                                    <input type="email" name="email" required 
+                                        class="w-full p-3 rounded-xl bg-gray-800 border border-gray-600 text-white focus:border-gold focus:outline-none transition-colors"
+                                        placeholder="Enter your email">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Password</label>
+                                    <input type="password" name="password" required 
+                                        class="w-full p-3 rounded-xl bg-gray-800 border border-gray-600 text-white focus:border-gold focus:outline-none transition-colors"
+                                        placeholder="Create a strong password">
+                                    <div class="text-xs text-gray-400 mt-1">Minimum 8 characters with uppercase, lowercase, number, and special character</div>
+                                </div>
+                            </div>
+                            
+                            <div id="signupError" class="hidden mb-4 p-3 bg-red-900 border border-red-500 rounded-xl text-red-300 text-sm"></div>
+                            
+                            <div class="flex gap-3">
+                                <button type="submit" class="btn-primary flex-1 py-3 rounded-xl font-bold transition-all duration-300 hover:scale-105">
+                                    Sign Up
+                                </button>
+                                <button type="button" onclick="showLogin()" class="glass-button flex-1 py-3 rounded-xl font-bold transition-all duration-300 hover:scale-105">
+                                    Login Instead
+                                </button>
+                            </div>
+                        </form>
                     </div>
                 </div>
                 `;
@@ -1994,6 +2599,14 @@
             try {
                 console.log('Initializing Flow Timer Pro...');
                 
+                // Load authentication state
+                loadAuthState();
+                
+                // Initialize session management if user is authenticated
+                if (authState.isAuthenticated) {
+                    initializeSessionManagement();
+                }
+                
                 // Ensure state is valid
                 if (!state) {
                     console.error('State not loaded, creating default state');
@@ -2099,6 +2712,122 @@
             });
         }
         
+        // Authentication UI functions
+        function showLogin() {
+            state.showAuth = true;
+            state.showSignup = false;
+            debouncedRender();
+        }
+
+        function showSignup() {
+            state.showAuth = false;
+            state.showSignup = true;
+            debouncedRender();
+        }
+
+        function hideAuth(event) {
+            if (event && event.target !== event.currentTarget) return;
+            state.showAuth = false;
+            state.showSignup = false;
+            debouncedRender();
+        }
+
+        async function handleLogin(event) {
+            event.preventDefault();
+            const form = event.target;
+            const formData = new FormData(form);
+            const errorElement = document.getElementById('loginError');
+            
+            try {
+                errorElement.classList.add('hidden');
+                const submitButton = form.querySelector('button[type="submit"]');
+                submitButton.disabled = true;
+                submitButton.textContent = 'Logging in...';
+
+                const credentials = {
+                    email: formData.get('email'),
+                    password: formData.get('password')
+                };
+
+                const response = await loginUser(credentials);
+
+                if (response.success) {
+                    hideAuth();
+                    debouncedRender();
+                    showSuccessMessage('Welcome back! Your data will now sync to the cloud.');
+                    
+                    // Sync user data after successful login
+                    setTimeout(() => syncUserData(), 1000);
+                } else {
+                    throw new Error(response.error || 'Login failed');
+                }
+            } catch (error) {
+                errorElement.textContent = error.message;
+                errorElement.classList.remove('hidden');
+            } finally {
+                const submitButton = form.querySelector('button[type="submit"]');
+                submitButton.disabled = false;
+                submitButton.textContent = 'Login';
+            }
+        }
+
+        async function handleSignup(event) {
+            event.preventDefault();
+            const form = event.target;
+            const formData = new FormData(form);
+            const errorElement = document.getElementById('signupError');
+            
+            try {
+                errorElement.classList.add('hidden');
+                const submitButton = form.querySelector('button[type="submit"]');
+                submitButton.disabled = true;
+                submitButton.textContent = 'Creating Account...';
+
+                const userData = {
+                    name: formData.get('name'),
+                    email: formData.get('email'),
+                    password: formData.get('password')
+                };
+
+                // Basic client-side validation
+                if (userData.password.length < 8) {
+                    throw new Error('Password must be at least 8 characters long');
+                }
+
+                const response = await registerUser(userData);
+
+                if (response.success) {
+                    hideAuth();
+                    debouncedRender();
+                    showSuccessMessage('Account created successfully! Welcome to Flow Timer Pro!');
+                    
+                    // Sync user data after successful registration
+                    setTimeout(() => syncUserData(), 1000);
+                } else {
+                    throw new Error(response.error || 'Registration failed');
+                }
+            } catch (error) {
+                errorElement.textContent = error.message;
+                errorElement.classList.remove('hidden');
+            } finally {
+                const submitButton = form.querySelector('button[type="submit"]');
+                submitButton.disabled = false;
+                submitButton.textContent = 'Sign Up';
+            }
+        }
+
+        function showSuccessMessage(message) {
+            const successDiv = document.createElement('div');
+            successDiv.className = 'fixed top-4 right-4 z-50 bg-green-900 border border-green-500 text-green-300 px-6 py-3 rounded-xl shadow-lg animate-slide-up';
+            successDiv.textContent = message;
+            
+            document.body.appendChild(successDiv);
+            
+            setTimeout(() => {
+                successDiv.remove();
+            }, 5000);
+        }
+
         // Performance monitoring and service worker
         function setupPerformanceMonitoring() {
             if ('performance' in window && performance.measure) {

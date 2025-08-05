@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flow Timer Pro - Users Database</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            max-width: 1000px; 
+            margin: 20px auto; 
+            padding: 20px; 
+            background: #f5f5f5;
+        }
+        .container { 
+            background: white; 
+            padding: 30px; 
+            border-radius: 10px; 
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1); 
+        }
+        .section { 
+            margin: 30px 0; 
+            padding: 20px; 
+            border: 1px solid #ddd; 
+            border-radius: 8px; 
+            background: #fafafa;
+        }
+        .user-card {
+            background: white;
+            margin: 10px 0;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #007bff;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .user-data-card {
+            background: white;
+            margin: 10px 0;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #28a745;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        button { 
+            padding: 12px 24px; 
+            margin: 10px; 
+            background: #007bff; 
+            color: white; 
+            border: none; 
+            border-radius: 6px; 
+            cursor: pointer; 
+            font-size: 16px;
+        }
+        button:hover { background: #0056b3; }
+        .refresh-btn { background: #28a745; }
+        .refresh-btn:hover { background: #218838; }
+        .error { color: #dc3545; background: #f8d7da; padding: 15px; border-radius: 5px; margin: 10px 0; }
+        .success { color: #155724; background: #d4edda; padding: 15px; border-radius: 5px; margin: 10px 0; }
+        .stats { display: flex; gap: 20px; margin: 15px 0; }
+        .stat-item { background: #e9ecef; padding: 10px; border-radius: 5px; text-align: center; }
+        h1 { color: #333; text-align: center; }
+        h2 { color: #555; border-bottom: 2px solid #007bff; padding-bottom: 10px; }
+        .no-data { text-align: center; color: #666; font-style: italic; padding: 20px; }
+        .meta-info { font-size: 0.9em; color: #666; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🗄️ Flow Timer Pro - Users Database</h1>
+        <p style="text-align: center; color: #666;">View all registered users and their data</p>
+        
+        <div style="text-align: center; margin: 20px 0;">
+            <button class="refresh-btn" onclick="loadUsers()">🔄 Refresh Users</button>
+            <button class="refresh-btn" onclick="loadUserData()">📊 Refresh User Data</button>
+            <button onclick="loadBoth()">🔄 Refresh Both</button>
+        </div>
+        
+        <div id="status"></div>
+        
+        <div class="section">
+            <h2>👥 Registered Users</h2>
+            <div id="users-list">
+                <div class="no-data">Click "Refresh Users" to load user data...</div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>📈 User Activity Data</h2>
+            <div id="userdata-list">
+                <div class="no-data">Click "Refresh User Data" to load activity data...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:3001/api';
+        
+        async function loadUsers() {
+            const statusDiv = document.getElementById('status');
+            const usersDiv = document.getElementById('users-list');
+            
+            try {
+                statusDiv.innerHTML = '<div class="success">Loading users...</div>';
+                
+                const response = await fetch(`${API_BASE}/debug/users`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    statusDiv.innerHTML = `<div class="success">✅ Found ${data.totalUsers} registered users</div>`;
+                    
+                    if (data.users.length === 0) {
+                        usersDiv.innerHTML = '<div class="no-data">No users registered yet. Try signing up first!</div>';
+                    } else {
+                        usersDiv.innerHTML = data.users.map(user => `
+                            <div class="user-card">
+                                <h3>👤 ${user.name}</h3>
+                                <p><strong>Email:</strong> ${user.email}</p>
+                                <p><strong>ID:</strong> ${user.id}</p>
+                                <p><strong>Subscription:</strong> ${user.subscription?.type || 'free'}</p>
+                                <div class="meta-info">
+                                    <strong>Registered:</strong> ${new Date(user.createdAt).toLocaleString()}
+                                </div>
+                            </div>
+                        `).join('');
+                    }
+                } else {
+                    statusDiv.innerHTML = `<div class="error">❌ Failed to load users: ${data.error}</div>`;
+                }
+            } catch (error) {
+                statusDiv.innerHTML = `<div class="error">❌ Error loading users: ${error.message}</div>`;
+                usersDiv.innerHTML = '<div class="no-data">Error loading users. Make sure the server is running.</div>';
+            }
+        }
+        
+        async function loadUserData() {
+            const statusDiv = document.getElementById('status');
+            const userDataDiv = document.getElementById('userdata-list');
+            
+            try {
+                statusDiv.innerHTML = '<div class="success">Loading user activity data...</div>';
+                
+                const response = await fetch(`${API_BASE}/debug/userdata`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    statusDiv.innerHTML = `<div class="success">✅ Found activity data for ${data.totalUserData} users</div>`;
+                    
+                    if (data.userData.length === 0) {
+                        userDataDiv.innerHTML = '<div class="no-data">No user activity data yet. Users need to use the timer first!</div>';
+                    } else {
+                        userDataDiv.innerHTML = data.userData.map(userData => `
+                            <div class="user-data-card">
+                                <h3>📊 User ID: ${userData.userId}</h3>
+                                <div class="stats">
+                                    <div class="stat-item">
+                                        <strong>${userData.stats?.totalSessions || 0}</strong><br>
+                                        Total Sessions
+                                    </div>
+                                    <div class="stat-item">
+                                        <strong>${Math.round((userData.stats?.totalWorkTime || 0) / 60)}m</strong><br>
+                                        Work Time
+                                    </div>
+                                    <div class="stat-item">
+                                        <strong>${Math.round((userData.stats?.totalFunTime || 0) / 60)}m</strong><br>
+                                        Fun Time
+                                    </div>
+                                    <div class="stat-item">
+                                        <strong>${userData.sessionsCount}</strong><br>
+                                        Session Records
+                                    </div>
+                                </div>
+                                <div class="meta-info">
+                                    Has Settings: ${userData.hasSettings ? 'Yes' : 'No'}
+                                </div>
+                            </div>
+                        `).join('');
+                    }
+                } else {
+                    statusDiv.innerHTML = `<div class="error">❌ Failed to load user data: ${data.error}</div>`;
+                }
+            } catch (error) {
+                statusDiv.innerHTML = `<div class="error">❌ Error loading user data: ${error.message}</div>`;
+                userDataDiv.innerHTML = '<div class="no-data">Error loading user data. Make sure the server is running.</div>';
+            }
+        }
+        
+        async function loadBoth() {
+            await loadUsers();
+            await loadUserData();
+        }
+        
+        // Auto-load on page load
+        window.onload = loadBoth;
+    </script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Signup Fix</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; }
+        .result { margin: 20px 0; padding: 15px; border-radius: 5px; }
+        .success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        button { padding: 10px 20px; margin: 10px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+    </style>
+</head>
+<body>
+    <h1>Flow Timer Pro - Signup Test</h1>
+    <p>This page tests the fixed signup functionality.</p>
+    
+    <button onclick="testSignup()">Test Signup</button>
+    <button onclick="testServerHealth()">Test Server Health</button>
+    
+    <div id="result"></div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:3001/api';
+        
+        async function testServerHealth() {
+            const resultDiv = document.getElementById('result');
+            try {
+                const response = await fetch(`${API_BASE_URL}/health`);
+                const contentType = response.headers.get('content-type');
+                
+                if (!contentType || !contentType.includes('application/json')) {
+                    const text = await response.text();
+                    resultDiv.innerHTML = `<div class="result error">❌ Server returned HTML instead of JSON:<br><pre>${text.substring(0, 300)}</pre></div>`;
+                    return;
+                }
+                
+                const data = await response.json();
+                resultDiv.innerHTML = `<div class="result success">✅ Server is healthy!<br>Status: ${data.status}<br>Uptime: ${data.uptime}s</div>`;
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="result error">❌ Health check failed: ${error.message}</div>`;
+            }
+        }
+        
+        async function testSignup() {
+            const resultDiv = document.getElementById('result');
+            const testUser = {
+                name: 'Test User',
+                email: `test${Date.now()}@example.com`,
+                password: 'testpassword123'
+            };
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/auth/register`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(testUser)
+                });
+                
+                const contentType = response.headers.get('content-type');
+                
+                if (!contentType || !contentType.includes('application/json')) {
+                    const text = await response.text();
+                    resultDiv.innerHTML = `<div class="result error">❌ Server returned HTML instead of JSON:<br><pre>${text.substring(0, 300)}</pre><br><br><strong>Solution:</strong> Make sure the backend server is running on port 3001</div>`;
+                    return;
+                }
+                
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    resultDiv.innerHTML = `<div class="result success">✅ Signup successful!<br>User: ${data.data.user.name}<br>Email: ${data.data.user.email}<br>Token received: ${data.data.token ? 'Yes' : 'No'}</div>`;
+                } else {
+                    resultDiv.innerHTML = `<div class="result error">❌ Signup failed: ${data.error || 'Unknown error'}</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="result error">❌ Signup request failed: ${error.message}<br><br><strong>Tip:</strong> Make sure the server is running by clicking "Test Server Health" first.</div>`;
+            }
+        }
+        
+        // Test server health on page load
+        window.onload = testServerHealth;
+    </script>
+</body>
+</html>
